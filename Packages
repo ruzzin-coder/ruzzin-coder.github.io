@@ -10,7 +10,7 @@ MD5sum: bf5ed40158d13281dd7cd2589b873774
 SHA1: 389c7e60270f90369540fc0abf587f3d6917bde7
 SHA256: cc794d45b7d845073a695fced6074fe82040a047cf4e7f6e8efeb0e418a58bf8
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Мгновенные жесты iPhone X без задержки, удаление красной полосы rdar и кнопки фонарика/камеры для iPhone 7 и 8
 Author: ruzzin-coder
 Icon: https://ruzzin-coder.github.io/CydiaIcon.png
@@ -28,7 +28,7 @@ MD5sum: 54f82ad9d8834ffeb0bb2acbbdb344e7
 SHA1: b0f1c273de77a085e3be69f5d92dab2b28135c3f
 SHA256: 28d123140df81ad34078965d38367dbedaa006ca9814c0c61f7565b7510bf552
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
 Changelog: https://github.io
