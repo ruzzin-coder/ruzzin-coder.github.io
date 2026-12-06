@@ -8,26 +8,12 @@
 @end
 
 @interface SBUIPasscodeLockViewBase : UIView
-@property (nonatomic, copy) NSString *unlockDestination;
 - (void)updateStatusText:(NSString *)text subtitle:(NSString *)subtitle animated:(BOOL)animated;
 @end
 
 static UIImageView *proudLockView = nil;
 static UIVisualEffectView *faceIDOverlay = nil;
 static BOOL isUnlocked = NO;
-
-static UIWindow *getActiveKeyWindow(void) {
-    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
-        if (scene.activationState == UISceneActivationStateForegroundActive && [scene isKindOfClass:[UIWindowScene class]]) {
-            UIWindowScene *windowScene = (UIWindowScene *)scene;
-            for (UIWindow *w in windowScene.windows) {
-                if (w.isKeyWindow) return w;
-            }
-            if (windowScene.windows.count > 0) return windowScene.windows.firstObject;
-        }
-    }
-    return nil;
-}
 
 // 1. Размещение аккуратного замка ровно между Dynamic Island и строкой даты
 static void attachProudLockToDateView(UIView *dateView) {
@@ -57,7 +43,6 @@ static void attachProudLockToDateView(UIView *dateView) {
     if (!isUnlocked) {
         CGFloat lockSize = 18.0;
         CGFloat centerX = CGRectGetMidX(dateView.frame);
-        // Ставим строго под пилюлей Dynamic Island (46 pt от верха экрана)
         CGFloat topY = 46.0;
         
         proudLockView.transform = CGAffineTransformIdentity;
@@ -71,7 +56,6 @@ static void attachProudLockToDateView(UIView *dateView) {
 static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
     if (!passcodeContainerView) return;
     
-    // Убираем старый оверлей, если остался
     if (faceIDOverlay) {
         [faceIDOverlay removeFromSuperview];
         faceIDOverlay = nil;
@@ -81,9 +65,8 @@ static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
     faceIDOverlay = [[UIVisualEffectView alloc] initWithEffect:blur];
     faceIDOverlay.frame = passcodeContainerView.bounds;
     faceIDOverlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    faceIDOverlay.userInteractionEnabled = YES; // Блокируем случайные нажатия цифр во время сканирования
+    faceIDOverlay.userInteractionEnabled = YES;
     
-    // Иконка Face ID + крупная надпись "Face ID" по центру (как на iPhone с Face ID)
     UIStackView *stack = [[UIStackView alloc] init];
     stack.axis = UILayoutConstraintAxisVertical;
     stack.alignment = UIStackViewAlignmentCenter;
@@ -111,14 +94,12 @@ static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
     
     [passcodeContainerView addSubview:faceIDOverlay];
     
-    // Анимация "неудачного распознавания" (лёгкое покачивание иконки Face ID)
     CAKeyframeAnimation *shake = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
     shake.values = @[@0, @-6, @6, @-5, @5, @0];
     shake.duration = 0.38;
     shake.beginTime = CACurrentMediaTime() + 0.35;
     [stack.layer addAnimation:shake forKey:@"shake"];
     
-    // Через 0.9 секунды плавно растворяем экран "Face ID" и открываем ввод код-пароля
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.9 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         [UIView animateWithDuration:0.22 animations:^{
             faceIDOverlay.alpha = 0.0;
@@ -146,7 +127,6 @@ static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
 }
 %end
 
-// 3. Перехват открытия экрана ввода код-пароля (работает при нажатии кнопки Home на iPhone 8)
 %hook CSPasscodeViewController
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
@@ -156,7 +136,6 @@ static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
 }
 %end
 
-// 4. Замена системного текста "Touch ID или код-пароль" на "Face ID или код-пароль"
 %hook SBUIPasscodeLockViewBase
 - (void)updateStatusText:(NSString *)text subtitle:(NSString *)subtitle animated:(BOOL)animated {
     if ([text containsString:@"Touch ID"]) {
@@ -166,7 +145,6 @@ static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
 }
 %end
 
-// 5. Анимация открытия замка и улёта внутрь Dynamic Island при разблокировке
 %hook SBLockScreenManager
 - (void)_finishUIUnlockFromSource:(int)source withOptions:(id)options {
     if (proudLockView && !isUnlocked) {
