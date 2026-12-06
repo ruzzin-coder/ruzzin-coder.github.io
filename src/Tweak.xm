@@ -1,98 +1,169 @@
 #import <UIKit/UIKit.h>
 
-@interface CSCoverSheetView : UIView
+@interface SBFLockScreenDateView : UIView
 @end
 
-@interface CSCoverSheetViewController : UIViewController
+@interface SBLockScreenManager : NSObject
+- (void)setPasscodeVisible:(BOOL)visible animated:(BOOL)animated;
 @end
 
-@interface SBUIPasscodeLockViewBase : UIView
-@end
+static UIImageView *proudLockView = nil;
+static UIVisualEffectView *faceIDOverlay = nil;
+static BOOL isUnlocked = NO;
+static BOOL isShowingFaceIDPrompt = NO;
 
-static UIImageView *customLockView = nil;
-static BOOL isDeviceUnlocked = NO;
-
-static void updateLockPosition(UIView *containerView) {
-    if (!containerView) return;
+// 1. Создание и позиционирование замка под Dynamic Island и над датой
+static void attachProudLockToDateView(UIView *dateView) {
+    if (!dateView || !dateView.superview) return;
+    UIView *parent = dateView.superview;
     
-    if (!customLockView) {
-        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
+    if (!proudLockView) {
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:16.5 weight:UIImageSymbolWeightMedium];
         UIImage *lockImg = [UIImage systemImageNamed:@"lock.fill" withConfiguration:config];
         
-        customLockView = [[UIImageView alloc] initWithImage:lockImg];
-        customLockView.tintColor = [UIColor whiteColor];
-        customLockView.contentMode = UIViewContentModeScaleAspectFit;
-        customLockView.userInteractionEnabled = NO;
-        customLockView.layer.shadowColor = [UIColor blackColor].CGColor;
-        customLockView.layer.shadowOffset = CGSizeMake(0, 1);
-        customLockView.layer.shadowOpacity = 0.35;
-        customLockView.layer.shadowRadius = 2.0;
+        proudLockView = [[UIImageView alloc] initWithImage:lockImg];
+        proudLockView.tintColor = [UIColor whiteColor];
+        proudLockView.contentMode = UIViewContentModeScaleAspectFit;
+        proudLockView.userInteractionEnabled = NO;
+        
+        proudLockView.layer.shadowColor = [UIColor blackColor].CGColor;
+        proudLockView.layer.shadowOffset = CGSizeMake(0, 1);
+        proudLockView.layer.shadowOpacity = 0.45;
+        proudLockView.layer.shadowRadius = 2.0;
     }
     
-    if (customLockView.superview != containerView) {
-        [customLockView removeFromSuperview];
-        [containerView addSubview:customLockView];
+    if (proudLockView.superview != parent) {
+        [proudLockView removeFromSuperview];
+        [parent addSubview:proudLockView];
     }
     
-    [containerView bringSubviewToFront:customLockView];
-    
-    CGFloat screenWidth = [UIScreen mainScreen].bounds.size.width;
-    CGFloat lockSize = 24.0;
-    
-    if (!isDeviceUnlocked) {
-        customLockView.transform = CGAffineTransformIdentity;
-        customLockView.frame = CGRectMake((screenWidth - lockSize) / 2.0, 54.0, lockSize, lockSize);
-        customLockView.alpha = 1.0;
-        customLockView.hidden = NO;
+    if (!isUnlocked) {
+        CGFloat lockSize = 20.0;
+        CGFloat centerX = CGRectGetMidX(dateView.frame);
+        CGFloat topY = CGRectGetMinY(dateView.frame) - 24.0;
+        if (topY < 52.0) {
+            topY = 52.0;
+        }
+        
+        proudLockView.transform = CGAffineTransformIdentity;
+        proudLockView.frame = CGRectMake(centerX - (lockSize / 2.0), topY, lockSize, lockSize);
+        proudLockView.alpha = 1.0;
+        proudLockView.hidden = NO;
     }
 }
 
-%hook CSCoverSheetView
+// 2. Показ всплывающего экрана сканирования "Face ID" перед код-паролем
+static void showFaceIDScanOverlay(UIWindow *window, void (^completion)(void)) {
+    if (!window) {
+        if (completion) completion();
+        return;
+    }
+    
+    if (!faceIDOverlay) {
+        UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark];
+        faceIDOverlay = [[UIVisualEffectView alloc] initWithEffect:blur];
+        faceIDOverlay.frame = [UIScreen mainScreen].bounds;
+        faceIDOverlay.userInteractionEnabled = NO;
+        
+        // Надпись "Face ID" по центру экрана (как на скриншоте)
+        UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 200, 40)];
+        label.center = CGPointMake(faceIDOverlay.bounds.size.width / 2.0, faceIDOverlay.bounds.size.height / 2.0 - 20.0);
+        label.text = @"Face ID";
+        label.textColor = [UIColor whiteColor];
+        label.font = [UIFont systemFontOfSize:22.0 weight:UIFontWeightSemibold];
+        label.textAlignment = NSTextAlignmentCenter;
+        [faceIDOverlay.contentView addSubview:label];
+    }
+    
+    faceIDOverlay.frame = window.bounds;
+    faceIDOverlay.alpha = 0.0;
+    [window addSubview:faceIDOverlay];
+    
+    // Анимация появления "Face ID" и лёгкого покачивания замка
+    [UIView animateWithDuration:0.18 animations:^{
+        faceIDOverlay.alpha = 1.0;
+    }];
+    
+    if (proudLockView && !proudLockView.hidden) {
+        CAKeyframeAnimation *shake = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
+        shake.values = @[@0, @-5, @5, @-4, @4, @0];
+        shake.duration = 0.4;
+        shake.beginTime = CACurrentMediaTime() + 0.35;
+        [proudLockView.layer addAnimation:shake forKey:@"shake"];
+    }
+    
+    // Через 0.85 секунды плавно убираем надпись "Face ID" и открываем ввод код-пароля
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.85 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [UIView animateWithDuration:0.2 animations:^{
+            faceIDOverlay.alpha = 0.0;
+        } completion:^(BOOL finished) {
+            [faceIDOverlay removeFromSuperview];
+            if (completion) completion();
+        }];
+    });
+}
+
+%hook SBFLockScreenDateView
 - (void)layoutSubviews {
     %orig;
-    updateLockPosition(self);
+    attachProudLockToDateView(self);
 }
 
 - (void)didMoveToWindow {
     %orig;
     if (self.window) {
-        isDeviceUnlocked = NO;
-        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
-        customLockView.image = [UIImage systemImageNamed:@"lock.fill" withConfiguration:config];
-        updateLockPosition(self);
+        isUnlocked = NO;
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:16.5 weight:UIImageSymbolWeightMedium];
+        proudLockView.image = [UIImage systemImageNamed:@"lock.fill" withConfiguration:config];
+        attachProudLockToDateView(self);
     }
 }
 %end
 
-%hook SBCoverSheetPrimarySlidingViewController
-- (void)viewWillDisappear:(BOOL)animated {
-    %orig;
-    if (customLockView && !isDeviceUnlocked) {
-        isDeviceUnlocked = YES;
-        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
-        customLockView.image = [UIImage systemImageNamed:@"lock.open.fill" withConfiguration:config];
-        
-        [UIView animateWithDuration:0.35 delay:0.05 options:UIViewAnimationOptionCurveEaseInOut animations:^{
-            customLockView.transform = CGAffineTransformConcat(
-                CGAffineTransformMakeScale(0.4, 0.4),
-                CGAffineTransformMakeTranslation(0, -28.0)
-            );
-            customLockView.alpha = 0.0;
-        } completion:nil];
-    }
-}
-%end
-
+// Перехватываем открытие экрана ввода код-пароля (при нажатии кнопки Home или свайпе)
 %hook SBLockScreenManager
+- (void)setPasscodeVisible:(BOOL)visible animated:(BOOL)animated {
+    if (visible && !isUnlocked && !isShowingFaceIDPrompt) {
+        isShowingFaceIDPrompt = YES;
+        UIWindow *keyWindow = [UIApplication sharedApplication].keyWindow;
+        showFaceIDScanOverlay(keyWindow, ^{
+            %orig(YES, animated);
+            isShowingFaceIDPrompt = NO;
+        });
+        return;
+    }
+    %orig;
+}
+
+- (void)_finishUIUnlockFromSource:(int)source withOptions:(id)options {
+    if (proudLockView && !isUnlocked) {
+        isUnlocked = YES;
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:16.5 weight:UIImageSymbolWeightMedium];
+        proudLockView.image = [UIImage systemImageNamed:@"lock.open.fill" withConfiguration:config];
+        
+        [UIView animateWithDuration:0.32 delay:0.0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
+            proudLockView.transform = CGAffineTransformConcat(
+                CGAffineTransformMakeScale(0.4, 0.4),
+                CGAffineTransformMakeTranslation(0, -24.0)
+            );
+            proudLockView.alpha = 0.0;
+        } completion:^(BOOL finished) {
+            proudLockView.hidden = YES;
+        }];
+    }
+    %orig;
+}
+
 - (void)lockUIFromSource:(int)source withOptions:(id)options {
     %orig;
-    isDeviceUnlocked = NO;
-    if (customLockView) {
-        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
-        customLockView.image = [UIImage systemImageNamed:@"lock.fill" withConfiguration:config];
-        customLockView.transform = CGAffineTransformIdentity;
-        customLockView.alpha = 1.0;
-        customLockView.hidden = NO;
+    isUnlocked = NO;
+    isShowingFaceIDPrompt = NO;
+    if (proudLockView) {
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:16.5 weight:UIImageSymbolWeightMedium];
+        proudLockView.image = [UIImage systemImageNamed:@"lock.fill" withConfiguration:config];
+        proudLockView.transform = CGAffineTransformIdentity;
+        proudLockView.alpha = 1.0;
+        proudLockView.hidden = NO;
     }
 }
 %end
