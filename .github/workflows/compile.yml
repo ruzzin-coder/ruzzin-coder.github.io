@@ -32,16 +32,17 @@ jobs:
           export THEOS=~/theos
           cd src
           make package FINALPACKAGE=1
-          mkdir -p ../debs
-          cp packages/*.deb ../debs/
 
       - name: Update APT Repo Index & Push
         run: |
-          git pull --rebase
-          dpkg-scanpackages -m ./debs > Packages
-          bzip2 -c9 Packages > Packages.bz2
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
+          git pull --rebase -X ours
+          mkdir -p ./debs
+          cp src/packages/*.deb ./debs/
+          dpkg-scanpackages -m ./debs > Packages
+          bzip2 -c9 Packages > Packages.bz2
           git add debs Packages Packages.bz2
           git commit -m "Build SimpleProudLock16.deb" || exit 0
           git push
+
