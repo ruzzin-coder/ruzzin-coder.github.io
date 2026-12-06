@@ -3,6 +3,8 @@
 
 @interface SBFLockScreenDateView : UIView
 @end
+@interface CSCoverSheetViewController : UIViewController
+@end
 @interface CSPasscodeViewController : UIViewController
 @end
 @interface SBUIPasscodeLockViewBase : UIView
@@ -12,14 +14,13 @@
 @end
 
 static UIWindow *islandWin = nil;
-static UIView *pillView = nil;
 static UIImageView *islandLock = nil;
 static UIVisualEffectView *faceOverlay = nil;
 static BOOL unlocked = NO;
 static NSTimeInterval lastPrompt = 0;
 
 static UIImage *getLockImg(NSString *name) {
-    return [UIImage systemImageNamed:name withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13.0 weight:UIImageSymbolWeightSemibold]];
+    return [UIImage systemImageNamed:name withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:12.5 weight:UIImageSymbolWeightSemibold]];
 }
 
 @interface SPLTap : NSObject
@@ -27,45 +28,64 @@ static UIImage *getLockImg(NSString *name) {
 @end
 @implementation SPLTap
 + (void)tap {
-    if (unlocked || !pillView) return;
+    if (unlocked || !islandLock) return;
     [UIView animateWithDuration:0.15 animations:^{
-        pillView.transform = CGAffineTransformMakeScale(1.08, 1.12);
-        islandLock.transform = CGAffineTransformMakeScale(1.25, 1.25);
+        islandLock.transform = CGAffineTransformMakeScale(1.28, 1.28);
     } completion:^(BOOL f) {
         [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.45 initialSpringVelocity:0.8 options:0 animations:^{
-            pillView.transform = CGAffineTransformIdentity;
             islandLock.transform = CGAffineTransformIdentity;
         } completion:nil];
     }];
 }
 @end
 
+// Прозрачное окно поверх VisibleIsland: виден только сам значок замка, без чёрного прямоугольника
 static void setupVisibleIslandLock(UIWindowScene *scene) {
     CGFloat w = [UIScreen mainScreen].bounds.size.width;
-    CGRect f = CGRectMake((w - 148.0) / 2.0, 10.0, 148.0, 30.0);
+    CGRect f = CGRectMake((w - 130.0) / 2.0, 14.0, 130.0, 28.0);
     if (!islandWin) {
         islandWin = scene ? [[UIWindow alloc] initWithWindowScene:scene] : [[UIWindow alloc] initWithFrame:f];
         islandWin.frame = f;
-        islandWin.windowLevel = UIWindowLevelAlert + 100.0;
+        islandWin.windowLevel = UIWindowLevelStatusBar + 50.0;
         islandWin.backgroundColor = [UIColor clearColor];
         UIViewController *vc = [[UIViewController alloc] init];
         vc.view.backgroundColor = [UIColor clearColor];
         islandWin.rootViewController = vc;
-        pillView = [[UIView alloc] initWithFrame:vc.view.bounds];
-        pillView.backgroundColor = [UIColor blackColor];
-        pillView.layer.cornerRadius = 15.0;
-        [vc.view addSubview:pillView];
-        islandLock = [[UIImageView alloc] initWithFrame:CGRectMake(148.0 - 26.0, 6.0, 18.0, 18.0)];
+        
+        islandLock = [[UIImageView alloc] initWithFrame:CGRectMake(130.0 - 24.0, 6.0, 16.0, 16.0)];
         islandLock.image = getLockImg(@"lock.fill");
         islandLock.tintColor = [UIColor whiteColor];
         islandLock.contentMode = UIViewContentModeScaleAspectFit;
-        [pillView addSubview:islandLock];
+        [vc.view addSubview:islandLock];
+        
         [vc.view addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:[SPLTap class] action:@selector(tap)]];
     }
     if (!unlocked) {
-        islandWin.hidden = NO; pillView.hidden = NO; pillView.alpha = 1.0; pillView.transform = CGAffineTransformIdentity;
-        islandLock.image = getLockImg(@"lock.fill"); islandLock.tintColor = [UIColor whiteColor]; islandLock.alpha = 1.0; islandLock.transform = CGAffineTransformIdentity;
+        islandWin.hidden = NO;
+        islandLock.hidden = NO;
+        islandLock.image = getLockImg(@"lock.fill");
+        islandLock.tintColor = [UIColor whiteColor];
+        islandLock.alpha = 1.0;
+        islandLock.transform = CGAffineTransformIdentity;
     }
+}
+
+static void playUnlockAndHideIsland(void) {
+    if (!islandWin || unlocked) return;
+    unlocked = YES;
+    islandLock.image = getLockImg(@"lock.open.fill");
+    islandLock.tintColor = [UIColor systemGreenColor];
+    [UIView animateWithDuration:0.18 animations:^{
+        islandLock.transform = CGAffineTransformMakeScale(1.25, 1.25);
+    } completion:^(BOOL f) {
+        [UIView animateWithDuration:0.25 delay:0.08 options:0 animations:^{
+            islandLock.transform = CGAffineTransformMakeScale(0.3, 0.3);
+            islandLock.alpha = 0.0;
+        } completion:^(BOOL f2) {
+            islandWin.hidden = YES;
+            islandLock.transform = CGAffineTransformIdentity;
+        }];
+    }];
 }
 
 static void showFaceID(UIView *v) {
@@ -98,6 +118,11 @@ static void showFaceID(UIView *v) {
 - (void)didMoveToWindow { %orig; if (self.window) { unlocked = NO; setupVisibleIslandLock(self.window.windowScene); } }
 %end
 
+%hook CSCoverSheetViewController
+- (void)viewWillDisappear:(BOOL)a { %orig; playUnlockAndHideIsland(); }
+- (void)viewDidDisappear:(BOOL)a { %orig; unlocked = YES; if (islandWin) islandWin.hidden = YES; }
+%end
+
 %hook CSPasscodeViewController
 - (void)viewWillAppear:(BOOL)a { %orig; if (!unlocked) showFaceID(self.view); }
 %end
@@ -114,19 +139,6 @@ static void showFaceID(UIView *v) {
 %end
 
 %hook SBLockScreenManager
-- (void)_finishUIUnlockFromSource:(int)s withOptions:(id)o {
-    if (islandWin && !unlocked) {
-        unlocked = YES;
-        islandLock.image = getLockImg(@"lock.open.fill");
-        islandLock.tintColor = [UIColor systemGreenColor];
-        [UIView animateWithDuration:0.22 animations:^{ islandLock.transform = CGAffineTransformMakeScale(1.2, 1.2); }
-        completion:^(BOOL f) {
-            [UIView animateWithDuration:0.3 delay:0.15 options:0 animations:^{
-                pillView.transform = CGAffineTransformMakeScale(0.78, 0.92); pillView.alpha = 0.0; islandLock.alpha = 0.0;
-            } completion:^(BOOL f2) { islandWin.hidden = YES; pillView.transform = CGAffineTransformIdentity; }];
-        }];
-    }
-    %orig;
-}
+- (void)_finishUIUnlockFromSource:(int)s withOptions:(id)o { playUnlockAndHideIsland(); %orig; }
 - (void)lockUIFromSource:(int)s withOptions:(id)o { %orig; unlocked = NO; setupVisibleIslandLock(nil); }
 %end
