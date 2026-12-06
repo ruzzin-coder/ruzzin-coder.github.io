@@ -1,0 +1,44 @@
+name: Compile Tweak with Theos
+on:
+  push:
+    paths:
+      - 'src/**'
+      - '.github/workflows/compile.yml'
+permissions:
+  contents: write
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld fakeroot dpkg-dev bzip2 git curl unzip
+
+      - name: Setup Theos and iOS 16 SDK
+        run: |
+          git clone --recursive https://github.com ~/theos
+          mkdir -p ~/theos/sdks
+          curl -L https://github.com -o sdks.zip
+          unzip -q sdks.zip
+          mv sdks-master/iPhoneOS16.*.sdk ~/theos/sdks/
+
+      - name: Build .deb package
+        run: |
+          export THEOS=~/theos
+          cd src
+          make package FINALPACKAGE=1
+          mkdir -p ../debs
+          cp packages/*.deb ../debs/
+
+      - name: Update APT Repo Index & Push
+        run: |
+          dpkg-scanpackages -m ./debs > Packages
+          bzip2 -c9 Packages > Packages.bz2
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add debs Packages Packages.bz2
+          git commit -m "Build SimpleProudLock16.deb" || exit 0
+          git push
