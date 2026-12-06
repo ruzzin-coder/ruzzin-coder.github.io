@@ -17,7 +17,7 @@
 + (BOOL)deviceSupportsButtons;
 @end
 
-// 1. Возвращаем жесты iPhone X и Пункт управления из правого верхнего угла
+// 1. Включение жестов iPhone X и Пункта управления из правого верхнего угла
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return 2;
@@ -50,38 +50,32 @@
 }
 %end
 
-// 3. Скрываем красную полосу rdar:45025538 по тексту и по координатам в самом верху экрана
-%hook UILabel
-- (void)setText:(NSString *)text {
+// 3. Полное удаление красной подложки в верхней части экрана (когда frame уже посчитан в layoutSubviews)
+%hook UIView
+- (void)layoutSubviews {
     %orig;
-    if (text && [text containsString:@"rdar:"]) {
-        self.hidden = YES;
-        self.alpha = 0.0;
-        if (self.superview) {
-            self.superview.hidden = YES;
-            self.superview.alpha = 0.0;
-            if (self.superview.superview && self.superview.superview.frame.size.height <= 45.0) {
-                self.superview.superview.hidden = YES;
-                self.superview.superview.alpha = 0.0;
+    if (self.frame.origin.y <= 15.0 && self.frame.size.width >= 300.0 && self.frame.size.height > 10.0 && self.frame.size.height <= 46.0) {
+        if (self.backgroundColor) {
+            CGFloat r = 0, g = 0, b = 0, a = 0;
+            if ([self.backgroundColor getRed:&r green:&g blue:&b alpha:&a]) {
+                if (r > 0.65 && g < 0.4 && b < 0.4 && a > 0.1) {
+                    self.backgroundColor = [UIColor clearColor];
+                    self.hidden = YES;
+                    self.alpha = 0.0;
+                }
             }
         }
     }
 }
 %end
 
-%hook UIView
-- (void)setBackgroundColor:(UIColor *)color {
-    if (color && self.frame.origin.y == 0 && self.frame.size.width >= 300.0 && self.frame.size.height > 15.0 && self.frame.size.height <= 44.0) {
-        CGFloat r = 0, g = 0, b = 0, a = 0;
-        if ([color getRed:&r green:&g blue:&b alpha:&a]) {
-            if (r > 0.7 && g < 0.35 && b < 0.35) {
-                %orig([UIColor clearColor]);
-                self.hidden = YES;
-                return;
-            }
-        }
-    }
+%hook UILabel
+- (void)setText:(NSString *)text {
     %orig;
+    if (text && [text containsString:@"rdar:"]) {
+        self.hidden = YES;
+        if (self.superview) self.superview.hidden = YES;
+    }
 }
 %end
 
