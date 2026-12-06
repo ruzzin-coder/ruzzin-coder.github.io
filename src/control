@@ -1,6 +1,6 @@
 Package: com.ruzzincoder.simpleproudlock16
 Name: SimpleProudLock16
-Version: 1.0.3
+Version: 1.0.4
 Architecture: iphoneos-arm64
 Description: Анимация замка Face ID под Dynamic Island и экран сканирования Face ID перед вводом код-пароля
 Maintainer: ruzzin-coder
@@ -9,3 +9,4 @@ Section: Tweaks
 Depends: mobilesubstrate (>= 0.9.5000)
 Icon: https://github.io
 SileoDepiction: https://github.io
+Changelog: https://github.io
