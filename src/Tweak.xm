@@ -30,7 +30,7 @@ static UIImage *getLockImg(NSString *name) {
 + (void)tap {
     if (unlocked || !islandLock) return;
     [UIView animateWithDuration:0.15 animations:^{
-        islandLock.transform = CGAffineTransformMakeScale(1.28, 1.28);
+        islandLock.transform = CGAffineTransformMakeScale(1.3, 1.3);
     } completion:^(BOOL f) {
         [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.45 initialSpringVelocity:0.8 options:0 animations:^{
             islandLock.transform = CGAffineTransformIdentity;
@@ -39,20 +39,22 @@ static UIImage *getLockImg(NSString *name) {
 }
 @end
 
-// Прозрачное окно поверх VisibleIsland: виден только сам значок замка, без чёрного прямоугольника
+// Окно максимального уровня (1000000.0) — лежит строго поверх черной пилюли VisibleIsland
 static void setupVisibleIslandLock(UIWindowScene *scene) {
     CGFloat w = [UIScreen mainScreen].bounds.size.width;
-    CGRect f = CGRectMake((w - 130.0) / 2.0, 14.0, 130.0, 28.0);
+    // Координаты точно по пилюле VisibleIsland на iPhone 7/8 (центр, Y = 14 pt)
+    CGRect f = CGRectMake((w - 118.0) / 2.0, 14.0, 118.0, 28.0);
     if (!islandWin) {
         islandWin = scene ? [[UIWindow alloc] initWithWindowScene:scene] : [[UIWindow alloc] initWithFrame:f];
         islandWin.frame = f;
-        islandWin.windowLevel = UIWindowLevelStatusBar + 50.0;
+        islandWin.windowLevel = 1000000.0;
         islandWin.backgroundColor = [UIColor clearColor];
         UIViewController *vc = [[UIViewController alloc] init];
         vc.view.backgroundColor = [UIColor clearColor];
         islandWin.rootViewController = vc;
         
-        islandLock = [[UIImageView alloc] initWithFrame:CGRectMake(130.0 - 24.0, 6.0, 16.0, 16.0)];
+        // Белый замочек внутри правой части пилюли VisibleIsland
+        islandLock = [[UIImageView alloc] initWithFrame:CGRectMake(118.0 - 22.0, 6.0, 16.0, 16.0)];
         islandLock.image = getLockImg(@"lock.fill");
         islandLock.tintColor = [UIColor whiteColor];
         islandLock.contentMode = UIViewContentModeScaleAspectFit;
@@ -62,6 +64,7 @@ static void setupVisibleIslandLock(UIWindowScene *scene) {
     }
     if (!unlocked) {
         islandWin.hidden = NO;
+        [islandWin makeKeyAndVisible];
         islandLock.hidden = NO;
         islandLock.image = getLockImg(@"lock.fill");
         islandLock.tintColor = [UIColor whiteColor];
@@ -131,10 +134,13 @@ static void showFaceID(UIView *v) {
 - (void)didMoveToWindow { %orig; if (self.window && !unlocked) showFaceID(self); }
 %end
 
-%hook SBUIPasscodeLockViewBase
-- (void)updateStatusText:(NSString *)t subtitle:(NSString *)s animated:(BOOL)a {
-    if ([t containsString:@"Touch ID"]) t = [t stringByReplacingOccurrencesOfString:@"Touch ID" withString:@"Face ID"];
-    %orig(t, s, a);
+// Замена "Touch ID" на "Face ID" в заголовке код-пароля
+%hook UILabel
+- (void)setText:(NSString *)t {
+    if (t && [t containsString:@"Touch ID"] && [t containsString:@"код"]) {
+        t = [t stringByReplacingOccurrencesOfString:@"Touch ID" withString:@"Face ID"];
+    }
+    %orig(t);
 }
 %end
 
