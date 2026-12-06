@@ -1,8 +1,8 @@
 Package: com.ruzzincoder.simpleproudlock16
 Name: SimpleProudLock16
-Version: 1.0.9
+Version: 1.1.0
 Architecture: iphoneos-arm64
-Description: Замок разблокировки прямо внутри динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
+Description: Замок разблокировки внутри динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Maintainer: ruzzin-coder
 Author: ruzzin-coder
 Section: Tweaks
