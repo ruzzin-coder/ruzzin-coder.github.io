@@ -1,0 +1,10 @@
+Package: com.ruzzincoder.simplegesturesx
+Name: SimpleGesturesX
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Нативные жесты iPhone X, статус-бар с часами слева, отступ клавиатуры и кнопки фонарика/камеры на экране блокировки для iPhone 7 / 8
+Maintainer: ruzzin-coder
+Author: ruzzin-coder
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000)
+Icon: https://ruzzin-coder.github.io/CydiaIcon.png
