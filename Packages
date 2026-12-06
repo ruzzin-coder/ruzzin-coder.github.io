@@ -1,19 +1,19 @@
 Package: com.ruzzincoder.simplegesturesx
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm64
 Maintainer: ruzzin-coder
 Installed-Size: 184
 Depends: mobilesubstrate (>= 0.9.5000)
-Filename: ./debs/com.ruzzincoder.simplegesturesx_1.0.0_iphoneos-arm64.deb
-Size: 5038
-MD5sum: 5c538eda1c724ec04cdc5c51f3f7f4d6
-SHA1: 69f44411c6f25264a0121f3e58aa4a732992def7
-SHA256: 7ae9833604d2bd56fb9f62e4ea4b5475b17879628608579a701141eb5aaacf87
+Filename: ./debs/com.ruzzincoder.simplegesturesx_1.0.1_iphoneos-arm64.deb
+Size: 5010
+MD5sum: 927a0d5e0c7c64017e39dd6113ef31a2
+SHA1: 5782d1982e79a713e8bea89989047410c8ef000a
+SHA256: 30999c2ba0ab53f0dfcd9a40470a401acf33797801dc954f3cae270709feab60
 Section: Tweaks
-Icon: https://github.io: https://github.io: https://github.io
-Description: Нативные жесты iPhone X, статус-бар с часами слева, отступ клавиатуры и кнопки фонарика/камеры на экране блокировки для iPhone 7 / 8
+Icon: https://github.io
+Description: Нативные жесты iPhone X (BSPlatform + Home Bar), статус-бар с часами слева и кнопки фонарика/камеры для iPhone 7 / 8
 Author: ruzzin-coder
-Icon: https://ruzzin-coder.github.io/CydiaIcon.png
+Icon: https://github.io
 Name: SimpleGesturesX
 
 Package: com.ruzzincoder.simpleproudlock16
@@ -23,12 +23,12 @@ Maintainer: ruzzin-coder
 Installed-Size: 188
 Depends: mobilesubstrate (>= 0.9.5000)
 Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.1.1_iphoneos-arm64.deb
-Size: 11690
-MD5sum: a102b2af6e302a69ced35e8212de52a9
-SHA1: f0b49fc495d6e61977d955682e9d725e3aedd2ec
-SHA256: a5d5b3ab4f817694ca2f905e3f01b2b2445e688bba5d822edeec387c69256579
+Size: 11652
+MD5sum: 4a3c7ac82e1a7b83378d1bee98c3e3fb
+SHA1: d8af0b76deeeeae6b9ff623890d7ab29b9168da7
+SHA256: 97f1b786e364bf04bfaf3a51b5276d1f94cdfecc2645f32289d7623d4c8636d5
 Section: Tweaks
-Icon: https://github.io: https://github.io: https://github.io
+Icon: https://github.io
 Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
 Changelog: https://github.io
