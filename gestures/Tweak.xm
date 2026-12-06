@@ -16,11 +16,7 @@
 + (BOOL)deviceSupportsButtons;
 @end
 
-@interface _UIStatusBarVisualProvider_iOS : NSObject
-+ (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info;
-@end
-
-// 1. Главный переключатель типа устройства в iOS 15/16 (2 = без кнопки Home, навигация жестами)
+// 1. Навигация жестами без кнопки Home (iOS 15 / 16)
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return 2;
@@ -42,23 +38,14 @@
 - (long long)medusaCapabilities { return 2; }
 %end
 
-// 3. Разблокировка свайпом снизу вверх и кнопки Фонарика/Камеры на экране блокировки
+// 3. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return YES; }
 - (BOOL)hasFlashlight { return YES; }
 - (BOOL)hasCamera { return YES; }
 %end
 
-// 4. Современный статус-бар iPhone X (часы слева, сеть и батарея справа)
-%hook _UIStatusBarVisualProvider_iOS
-+ (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info {
-    Class splitClass = NSClassFromString(@"_UIStatusBarVisualProvider_Split58");
-    if (splitClass) return splitClass;
-    return %orig;
-}
-%end
-
-// 5. Нижний отступ клавиатуры как на iPhone X
+// 4. Нижний отступ клавиатуры как на iPhone X
 %hook UIRemoteKeyboardWindow
 - (UIEdgeInsets)safeAreaInsets {
     UIEdgeInsets insets = %orig;
@@ -67,7 +54,7 @@
 }
 %end
 
-// 6. Нижний отступ Home Bar в приложениях
+// 5. Нижний отступ Home Bar в приложениях
 %hook UIWindow
 - (UIEdgeInsets)safeAreaInsets {
     UIEdgeInsets insets = %orig;
@@ -78,7 +65,7 @@
 }
 %end
 
-// 7. Скриншот кнопками Питание + Громкость вверх
+// 6. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return YES; }
 %end
