@@ -1,19 +1,19 @@
 Package: com.ruzzincoder.simplegesturesx
-Version: 1.0.3
+Version: 1.0.4
 Architecture: iphoneos-arm64
 Maintainer: ruzzin-coder
 Installed-Size: 184
 Depends: mobilesubstrate (>= 0.9.5000)
-Filename: ./debs/com.ruzzincoder.simplegesturesx_1.0.3_iphoneos-arm64.deb
-Size: 5356
-MD5sum: bf5ed40158d13281dd7cd2589b873774
-SHA1: 389c7e60270f90369540fc0abf587f3d6917bde7
-SHA256: cc794d45b7d845073a695fced6074fe82040a047cf4e7f6e8efeb0e418a58bf8
+Filename: ./debs/com.ruzzincoder.simplegesturesx_1.0.4_iphoneos-arm64.deb
+Size: 5636
+MD5sum: 2c6ee32869c922dd47d837c14e90ddad
+SHA1: e65f03902f54fed75a2e503f8d7d66935b0dabdc
+SHA256: b226da3c69269b6f476f35fac7da682609f398bb7acddb434c59d3a3d2645d27
 Section: Tweaks
-Icon: https://github.io: https://github.io: https://github.io
-Description: Мгновенные жесты iPhone X без задержки, удаление красной полосы rdar и кнопки фонарика/камеры для iPhone 7 и 8
+Icon: https://github.io
+Description: Мгновенные жесты iPhone X без задержки, полное удаление окна красной полосы rdar и кнопки фонарика/камеры для iPhone 7 / 8
 Author: ruzzin-coder
-Icon: https://ruzzin-coder.github.io/CydiaIcon.png
+Icon: https://github.io
 Name: SimpleGesturesX
 
 Package: com.ruzzincoder.simpleproudlock16
@@ -23,12 +23,12 @@ Maintainer: ruzzin-coder
 Installed-Size: 188
 Depends: mobilesubstrate (>= 0.9.5000)
 Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.1.1_iphoneos-arm64.deb
-Size: 11690
-MD5sum: 54f82ad9d8834ffeb0bb2acbbdb344e7
-SHA1: b0f1c273de77a085e3be69f5d92dab2b28135c3f
-SHA256: 28d123140df81ad34078965d38367dbedaa006ca9814c0c61f7565b7510bf552
+Size: 11698
+MD5sum: 2ec51f27a2f4968df6a85fa6bb2c0fb0
+SHA1: 59db22775dc07e97799602993f162f708f307334
+SHA256: 495a39a3af711e2caeec12c8e62640ac6305cb6ff87b2e5233bafce62fffd2e5
 Section: Tweaks
-Icon: https://github.io: https://github.io: https://github.io
+Icon: https://github.io
 Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
 Changelog: https://github.io
