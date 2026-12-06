@@ -1,8 +1,8 @@
 Package: com.ruzzincoder.simplegesturesx
 Name: SimpleGesturesX
-Version: 1.0.4
+Version: 1.0.5
 Architecture: iphoneos-arm64
-Description: Мгновенные жесты iPhone X без задержки, полное удаление окна красной полосы rdar и кнопки фонарика/камеры для iPhone 7 / 8
+Description: Мгновенные жесты iPhone X без задержки и без красной полосы rdar:45025538, кнопки фонарика и камеры для iPhone 7 / 8
 Maintainer: ruzzin-coder
 Author: ruzzin-coder
 Section: Tweaks
