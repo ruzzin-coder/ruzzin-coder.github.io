@@ -93,10 +93,10 @@ Maintainer: ruzzin-coder
 Installed-Size: 188
 Depends: mobilesubstrate (>= 0.9.5000)
 Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.0.5_iphoneos-arm64.deb
-Size: 9760
-MD5sum: 246de0827b75b91e63bcc7adad3328ab
-SHA1: 9836d47c0793900f1c6802f0821d0ff0038b3007
-SHA256: 3526936ecbf3051e5be934e02fcda6a5000c4ec91083176ee1af843a0957a122
+Size: 12126
+MD5sum: 372df50c23f4e11ff05a03d4ed9f41f5
+SHA1: ca150baca0ec2b9fb704b70412cb9ab3dd6a2667
+SHA256: 95815871b0e4e6771aca3e07dbada7b0ff6c9eda1f4e9ad8848a24b979e8970e
 Section: Tweaks
 Description: Замок Face ID под Dynamic Island, анимация сканирования Face ID при нажатии кнопки Home и текст «Face ID или код-пароль»
 Author: ruzzin-coder
