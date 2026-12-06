@@ -1,9 +1,5 @@
 #import <UIKit/UIKit.h>
 
-@interface BSPlatform : NSObject
-- (NSInteger)homeButtonType;
-@end
-
 @interface SBHomeGestureSettings : NSObject
 - (void)setHomeGestureEnabled:(BOOL)enabled;
 - (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist;
@@ -17,17 +13,7 @@
 + (BOOL)deviceSupportsButtons;
 @end
 
-// 1. Включаем навигацию без кнопки Home только в SpringBoard — это убирает красную полосу rdar:45025538
-%hook BSPlatform
-- (NSInteger)homeButtonType {
-    if ([[NSBundle mainBundle].bundleIdentifier isEqualToString:@"com.apple.springboard"]) {
-        return 2;
-    }
-    return %orig;
-}
-%end
-
-// 2. Мгновенные жесты без задержки
+// 1. Включение системных жестов и полоски Home Bar БЕЗ подмены BSPlatform (убирает красную полосу rdar:45025538)
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return YES; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(YES); }
@@ -47,28 +33,39 @@
 - (long long)medusaCapabilities { return 2; }
 %end
 
+// Разблокировка свайпом снизу вверх на экране блокировки без кнопки Home
+%hook CSCoverSheetViewController
+- (BOOL)_hasHomeButton { return NO; }
+%end
+
+%hook SBDashBoardViewController
+- (BOOL)_hasHomeButton { return NO; }
+%end
+
+// Отключаем задержку свайпов у нижнего края в приложениях
 %hook UIViewController
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
     return UIRectEdgeNone;
 }
 %end
 
-// 3. Дополнительная защита: скрываем любое окно Radar, если оно появится
+// 2. Кнопки Фонарика и Камеры внизу экрана блокировки
+%hook CSQuickActionsViewController
++ (BOOL)deviceSupportsButtons { return YES; }
+- (BOOL)hasFlashlight { return YES; }
+- (BOOL)hasCamera { return YES; }
+%end
+
+// 3. Нижний отступ клавиатуры и Home Bar в приложениях
+%hook UIRemoteKeyboardWindow
+- (UIEdgeInsets)safeAreaInsets {
+    UIEdgeInsets insets = %orig;
+    insets.bottom = 34.0;
+    return insets;
+}
+%end
+
 %hook UIWindow
-- (void)makeKeyAndVisible {
-    if ([NSStringFromClass([self class]) containsString:@"Radar"]) {
-        self.hidden = YES;
-        return;
-    }
-    %orig;
-}
-- (void)setHidden:(BOOL)hidden {
-    if ([NSStringFromClass([self class]) containsString:@"Radar"]) {
-        %orig(YES);
-        return;
-    }
-    %orig;
-}
 - (UIEdgeInsets)safeAreaInsets {
     UIEdgeInsets insets = %orig;
     if (insets.bottom < 20.0 && [UIScreen mainScreen].bounds.size.height == 667.0) {
@@ -78,23 +75,7 @@
 }
 %end
 
-// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
-%hook CSQuickActionsViewController
-+ (BOOL)deviceSupportsButtons { return YES; }
-- (BOOL)hasFlashlight { return YES; }
-- (BOOL)hasCamera { return YES; }
-%end
-
-// 5. Нижний отступ клавиатуры
-%hook UIRemoteKeyboardWindow
-- (UIEdgeInsets)safeAreaInsets {
-    UIEdgeInsets insets = %orig;
-    insets.bottom = 34.0;
-    return insets;
-}
-%end
-
-// 6. Скриншот кнопками Питание + Громкость вверх
+// 4. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return YES; }
 %end
