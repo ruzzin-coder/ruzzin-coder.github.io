@@ -150,10 +150,10 @@ Maintainer: ruzzin-coder
 Installed-Size: 188
 Depends: mobilesubstrate (>= 0.9.5000)
 Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.0.9_iphoneos-arm64.deb
-Size: 11248
-MD5sum: a7adf4becfec49fd3ffd45d3361b0f95
-SHA1: 11260783c40d603ed623afb738dc82f0da2131d6
-SHA256: a728e4f826ed7b50aa6d2c24eb7e03873d2833ca5a6c64ecc77e5474cd00bf83
+Size: 11034
+MD5sum: 20605ac8104d52c085e7770677e961c6
+SHA1: 3d3177788c4801eb825c55890d38ba29a74d0e6f
+SHA256: ad5a4330471a58f8e83e9b013c9a82c48f7fe03b50bbe2fad8fce227b78627bb
 Section: Tweaks
 Description: Замок разблокировки прямо внутри динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
