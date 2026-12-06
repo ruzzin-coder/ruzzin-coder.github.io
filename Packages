@@ -10,7 +10,7 @@ MD5sum: 5c538eda1c724ec04cdc5c51f3f7f4d6
 SHA1: 69f44411c6f25264a0121f3e58aa4a732992def7
 SHA256: 7ae9833604d2bd56fb9f62e4ea4b5475b17879628608579a701141eb5aaacf87
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Нативные жесты iPhone X, статус-бар с часами слева, отступ клавиатуры и кнопки фонарика/камеры на экране блокировки для iPhone 7 / 8
 Author: ruzzin-coder
 Icon: https://ruzzin-coder.github.io/CydiaIcon.png
@@ -28,7 +28,7 @@ MD5sum: a102b2af6e302a69ced35e8212de52a9
 SHA1: f0b49fc495d6e61977d955682e9d725e3aedd2ec
 SHA256: a5d5b3ab4f817694ca2f905e3f01b2b2445e688bba5d822edeec387c69256579
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
 Changelog: https://github.io
