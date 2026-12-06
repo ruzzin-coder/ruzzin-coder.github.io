@@ -11,14 +11,85 @@
 - (void)updateStatusText:(NSString *)text subtitle:(NSString *)subtitle animated:(BOOL)animated;
 @end
 
+@interface SBUIPasscodeLockViewWithKeypad : SBUIPasscodeLockViewBase
+@end
+
 static UIImageView *proudLockView = nil;
+static UIView *islandTapZone = nil;
+static UIView *islandGlowView = nil;
 static UIVisualEffectView *faceIDOverlay = nil;
 static BOOL isUnlocked = NO;
+static NSTimeInterval lastFaceIDPromptTime = 0;
 
-// 1. Размещение аккуратного замка ровно между Dynamic Island и строкой даты
+static void animateDynamicIslandPulse(void) {
+    if (!proudLockView || isUnlocked) return;
+    
+    [UIView animateWithDuration:0.15 animations:^{
+        proudLockView.transform = CGAffineTransformMakeScale(1.25, 1.25);
+    } completion:^(BOOL finished) {
+        [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.45 initialSpringVelocity:0.8 options:0 animations:^{
+            proudLockView.transform = CGAffineTransformIdentity;
+        } completion:nil];
+    }];
+    
+    if (islandGlowView) {
+        islandGlowView.alpha = 0.0;
+        islandGlowView.transform = CGAffineTransformMakeScale(0.92, 0.92);
+        islandGlowView.hidden = NO;
+        
+        [UIView animateWithDuration:0.22 animations:^{
+            islandGlowView.alpha = 0.85;
+            islandGlowView.transform = CGAffineTransformMakeScale(1.06, 1.15);
+        } completion:^(BOOL finished) {
+            [UIView animateWithDuration:0.3 animations:^{
+                islandGlowView.alpha = 0.0;
+                islandGlowView.transform = CGAffineTransformIdentity;
+            } completion:^(BOOL finished) {
+                islandGlowView.hidden = YES;
+            }];
+        }];
+    }
+}
+
+@interface SPLIslandTapHandler : NSObject
++ (void)handleTap;
+@end
+
+@implementation SPLIslandTapHandler
++ (void)handleTap {
+    animateDynamicIslandPulse();
+}
+@end
+
 static void attachProudLockToDateView(UIView *dateView) {
     if (!dateView || !dateView.superview) return;
     UIView *parent = dateView.superview;
+    CGFloat screenWidth = [UIScreen mainScreen].bounds.size.width;
+    
+    if (!islandGlowView) {
+        islandGlowView = [[UIView alloc] initWithFrame:CGRectMake((screenWidth - 116.0) / 2.0, 12.0, 116.0, 30.0)];
+        islandGlowView.layer.cornerRadius = 15.0;
+        islandGlowView.layer.borderWidth = 1.5;
+        islandGlowView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.7].CGColor;
+        islandGlowView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.14];
+        islandGlowView.userInteractionEnabled = NO;
+        islandGlowView.hidden = YES;
+    }
+    if (islandGlowView.superview != parent) {
+        [islandGlowView removeFromSuperview];
+        [parent addSubview:islandGlowView];
+    }
+    
+    if (!islandTapZone) {
+        islandTapZone = [[UIView alloc] initWithFrame:CGRectMake((screenWidth - 130.0) / 2.0, 8.0, 130.0, 38.0)];
+        islandTapZone.backgroundColor = [UIColor clearColor];
+        UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:[SPLIslandTapHandler class] action:@selector(handleTap)];
+        [islandTapZone addGestureRecognizer:tap];
+    }
+    if (islandTapZone.superview != parent) {
+        [islandTapZone removeFromSuperview];
+        [parent addSubview:islandTapZone];
+    }
     
     if (!proudLockView) {
         UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:14.5 weight:UIImageSymbolWeightSemibold];
@@ -40,9 +111,11 @@ static void attachProudLockToDateView(UIView *dateView) {
         [parent addSubview:proudLockView];
     }
     
+    [parent bringSubviewToFront:islandTapZone];
+    
     if (!isUnlocked) {
         CGFloat lockSize = 18.0;
-        CGFloat centerX = CGRectGetMidX(dateView.frame);
+        CGFloat centerX = screenWidth / 2.0;
         CGFloat topY = 46.0;
         
         proudLockView.transform = CGAffineTransformIdentity;
@@ -52,9 +125,12 @@ static void attachProudLockToDateView(UIView *dateView) {
     }
 }
 
-// 2. Показ экрана сканирования "Face ID" при открытии окна код-пароля (нажатии кнопки Домой)
-static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
-    if (!passcodeContainerView) return;
+static void triggerFaceIDPromptOnView(UIView *targetView) {
+    if (!targetView) return;
+    
+    NSTimeInterval now = CACurrentMediaTime();
+    if (now - lastFaceIDPromptTime < 1.2) return;
+    lastFaceIDPromptTime = now;
     
     if (faceIDOverlay) {
         [faceIDOverlay removeFromSuperview];
@@ -63,7 +139,7 @@ static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
     
     UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark];
     faceIDOverlay = [[UIVisualEffectView alloc] initWithEffect:blur];
-    faceIDOverlay.frame = passcodeContainerView.bounds;
+    faceIDOverlay.frame = targetView.bounds;
     faceIDOverlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     faceIDOverlay.userInteractionEnabled = YES;
     
@@ -92,7 +168,7 @@ static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
         [stack.centerYAnchor constraintEqualToAnchor:faceIDOverlay.contentView.centerYAnchor constant:-30.0]
     ]];
     
-    [passcodeContainerView addSubview:faceIDOverlay];
+    [targetView addSubview:faceIDOverlay];
     
     CAKeyframeAnimation *shake = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.x"];
     shake.values = @[@0, @-6, @6, @-5, @5, @0];
@@ -131,7 +207,16 @@ static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
     if (!isUnlocked) {
-        triggerFaceIDPromptOnPasscode(self.view);
+        triggerFaceIDPromptOnView(self.view);
+    }
+}
+%end
+
+%hook SBUIPasscodeLockViewWithKeypad
+- (void)didMoveToWindow {
+    %orig;
+    if (self.window && !isUnlocked) {
+        triggerFaceIDPromptOnView(self);
     }
 }
 %end
@@ -152,14 +237,75 @@ static void triggerFaceIDPromptOnPasscode(UIView *passcodeContainerView) {
         UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:14.5 weight:UIImageSymbolWeightSemibold];
         proudLockView.image = [UIImage systemImageNamed:@"lock.open.fill" withConfiguration:config];
         
-        [UIView animateWithDuration:0.32 delay:0.0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
+        if (islandGlowView) {
+            islandGlowView.alpha = 0.9;
+            islandGlowView.hidden = NO;
+        }
+        
+        [UIView animateWithDuration:0.35 delay:0.0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
             proudLockView.transform = CGAffineTransformConcat(
-                CGAffineTransformMakeScale(0.35, 0.35),
-                CGAffineTransformMakeTranslation(0, -22.0)
+                CGAffineTransformMakeScale(0.3, 0.3),
+                CGAffineTransformMakeTranslation(0, -24.0)
             );
             proudLockView.alpha = 0.0;
+            
+            if (islandGlowView) {
+                islandGlowView.transform = CGAffineTransformMakeScale(1.12, 1.2);
+                islandGlowView.alpha = 0.0;
+            }
         } completion:^(BOOL finished) {
             proudLockView.hidden = YES;
+            if (islandGlowView) {
+                islandGlowView.hidden = YES;
+                islandGlowView.transform = CGAffineTransformIdentity;
+            }
+        }];
+    }
+    %orig;
+}
+
+- (void)lockUIFromSource:(int)source withOptions:(id)options {
+    %orig;
+    isUnlocked = NO;
+    if (proudLockView) {
+%hook SBUIPasscodeLockViewBase
+- (void)updateStatusText:(NSString *)text subtitle:(NSString *)subtitle animated:(BOOL)animated {
+    if ([text containsString:@"Touch ID"]) {
+        text = [text stringByReplacingOccurrencesOfString:@"Touch ID" withString:@"Face ID"];
+    }
+    %orig(text, subtitle, animated);
+}
+%end
+
+%hook SBLockScreenManager
+- (void)_finishUIUnlockFromSource:(int)source withOptions:(id)options {
+    if (proudLockView && !isUnlocked) {
+        isUnlocked = YES;
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:14.5 weight:UIImageSymbolWeightSemibold];
+        proudLockView.image = [UIImage systemImageNamed:@"lock.open.fill" withConfiguration:config];
+        
+        if (islandGlowView) {
+            islandGlowView.alpha = 0.9;
+            islandGlowView.hidden = NO;
+        }
+        
+        [UIView animateWithDuration:0.35 delay:0.0 options:UIViewAnimationOptionCurveEaseInOut animations:^{
+            proudLockView.transform = CGAffineTransformConcat(
+                CGAffineTransformMakeScale(0.3, 0.3),
+                CGAffineTransformMakeTranslation(0, -24.0)
+            );
+            proudLockView.alpha = 0.0;
+            
+            if (islandGlowView) {
+                islandGlowView.transform = CGAffineTransformMakeScale(1.12, 1.2);
+                islandGlowView.alpha = 0.0;
+            }
+        } completion:^(BOOL finished) {
+            proudLockView.hidden = YES;
+            if (islandGlowView) {
+                islandGlowView.hidden = YES;
+                islandGlowView.transform = CGAffineTransformIdentity;
+            }
         }];
     }
     %orig;
