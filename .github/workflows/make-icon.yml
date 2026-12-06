@@ -1,0 +1,21 @@
+name: Generate Repo Icon
+on:
+  push:
+    paths:
+      - '.github/workflows/make-icon.yml'
+permissions:
+  contents: write
+jobs:
+  icon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create CydiaIcon.png
+        run: |
+          echo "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" | base64 -d > CydiaIcon.png
+          git pull --rebase
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add CydiaIcon.png
+          git commit -m "Add repo icon" || exit 0
+          git push
