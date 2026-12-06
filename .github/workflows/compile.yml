@@ -15,14 +15,14 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y fakeroot dpkg-dev bzip2 git curl xz-utils
+          sudo apt-get install -y fakeroot dpkg-dev bzip2 git curl xz-utils zstd
 
       - name: Setup Theos, Toolchain and iOS 16 SDK
         run: |
           GH="https://github.com"
           git clone --recursive --depth=1 "$GH/theos/theos.git" ~/theos
           mkdir -p ~/theos/toolchain/linux/iphone
-          curl -sL "$GH/CRKatri/llvm-project/releases/download/swift-5.3.2-RELEASE/iOSToolchain.tar.xz" | tar -xJ -C ~/theos/toolchain/linux/iphone
+          curl -fSL "$GH/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma" | tar --lzma -xf - -C ~/theos/toolchain/linux/iphone --strip-components=1
           git clone --depth=1 "$GH/theos/sdks.git" ~/sdks
           mkdir -p ~/theos/sdks
           cp -r ~/sdks/iPhoneOS16.*.sdk ~/theos/sdks/
