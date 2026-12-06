@@ -31,3 +31,21 @@ Author: ruzzin-coder
 Icon: https://ruzzin-coder.github.io/CydiaIcon.png
 Name: SimpleProudLock16
 
+Package: com.ruzzincoder.simpleproudlock16
+Version: 1.0.2
+Architecture: iphoneos-arm64
+Maintainer: ruzzin-coder
+Installed-Size: 184
+Depends: mobilesubstrate (>= 0.9.5000)
+Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.0.2_iphoneos-arm64.deb
+Size: 6402
+MD5sum: 90fda954f7af708ab42f785d22c7bdb1
+SHA1: 9a3e2be284aa8ff16814087d58a577df0591f933
+SHA256: 0bc2a7818b10cd37f6de03e48c5dabc79f940750a0b3d67fe2754a4ec88b91b9
+Section: Tweaks
+Description: Анимация замка Face ID на экране блокировки под Dynamic Island (iOS 16)
+Author: ruzzin-coder
+Icon: https://github.io
+Name: SimpleProudLock16
+Sileodepiction: https://github.io
+
