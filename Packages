@@ -143,3 +143,22 @@ Icon: https://github.io
 Name: SimpleProudLock16
 Sileodepiction: https://github.io
 
+Package: com.ruzzincoder.simpleproudlock16
+Version: 1.0.9
+Architecture: iphoneos-arm64
+Maintainer: ruzzin-coder
+Installed-Size: 188
+Depends: mobilesubstrate (>= 0.9.5000)
+Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.0.9_iphoneos-arm64.deb
+Size: 12126
+MD5sum: ec2b1c048c0450fc8fefade9e7dc64b1
+SHA1: aa6ba1965bbfb614bc30a27a7dfbab3dd3a08704
+SHA256: bfe972c874ad1ac4f25c0e0e03e958604c8d76145603c70b1d004016b6d17aaf
+Section: Tweaks
+Description: Замок разблокировки прямо внутри динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
+Author: ruzzin-coder
+Changelog: https://github.io
+Icon: https://github.io
+Name: SimpleProudLock16
+Sileodepiction: https://github.io
+
