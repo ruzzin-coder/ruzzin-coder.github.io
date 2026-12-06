@@ -17,10 +17,13 @@
 + (BOOL)deviceSupportsButtons;
 @end
 
-// 1. Включение навигации жестами без кнопки Home
+// 1. Включаем навигацию без кнопки Home только в SpringBoard — это убирает красную полосу rdar:45025538
 %hook BSPlatform
 - (NSInteger)homeButtonType {
-    return 2;
+    if ([[NSBundle mainBundle].bundleIdentifier isEqualToString:@"com.apple.springboard"]) {
+        return 2;
+    }
+    return %orig;
 }
 %end
 
@@ -50,17 +53,7 @@
 }
 %end
 
-// 3. Полная блокировка окна и вьюшки красной полосы rdar:45025538
-%hook _UIStatusBarRadarView
-- (id)initWithFrame:(CGRect)frame { return nil; }
-- (void)didMoveToWindow { %orig; self.hidden = YES; self.alpha = 0.0; }
-%end
-
-%hook SBStatusBarRadarWindow
-- (id)initWithFrame:(CGRect)frame { return nil; }
-- (void)setHidden:(BOOL)hidden { %orig(YES); }
-%end
-
+// 3. Дополнительная защита: скрываем любое окно Radar, если оно появится
 %hook UIWindow
 - (void)makeKeyAndVisible {
     if ([NSStringFromClass([self class]) containsString:@"Radar"]) {
