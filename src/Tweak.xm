@@ -12,7 +12,6 @@
 static UIImageView *customLockView = nil;
 static BOOL isDeviceUnlocked = NO;
 
-// Функция создания и обновления позиции замка под Dynamic Island
 static void updateLockPosition(UIView *containerView) {
     if (!containerView) return;
     
@@ -40,7 +39,6 @@ static void updateLockPosition(UIView *containerView) {
     CGFloat screenWidth = [UIScreen mainScreen].bounds.size.width;
     CGFloat lockSize = 24.0;
     
-    // Координата Y = 54 pt размещает замок ровно под пилюлей Dynamic Island (которая заканчивается на ~48 pt)
     if (!isDeviceUnlocked) {
         customLockView.transform = CGAffineTransformIdentity;
         customLockView.frame = CGRectMake((screenWidth - lockSize) / 2.0, 54.0, lockSize, lockSize);
@@ -49,7 +47,6 @@ static void updateLockPosition(UIView *containerView) {
     }
 }
 
-// 1. Встраиваем замок напрямую в главный слой экрана блокировки (CoverSheet)
 %hook CSCoverSheetView
 - (void)layoutSubviews {
     %orig;
@@ -67,7 +64,6 @@ static void updateLockPosition(UIView *containerView) {
 }
 %end
 
-// 2. Анимация открытия замка и улёта вверх в Dynamic Island при разблокировке
 %hook SBCoverSheetPrimarySlidingViewController
 - (void)viewWillDisappear:(BOOL)animated {
     %orig;
@@ -77,7 +73,6 @@ static void updateLockPosition(UIView *containerView) {
         customLockView.image = [UIImage systemImageNamed:@"lock.open.fill" withConfiguration:config];
         
         [UIView animateWithDuration:0.35 delay:0.05 options:UIViewAnimationOptionCurveEaseInOut animations:^{
-            // Замок сжимается и уезжает внутрь пилюли Dynamic Island
             customLockView.transform = CGAffineTransformConcat(
                 CGAffineTransformMakeScale(0.4, 0.4),
                 CGAffineTransformMakeTranslation(0, -28.0)
@@ -88,7 +83,6 @@ static void updateLockPosition(UIView *containerView) {
 }
 %end
 
-// 3. Сброс состояния при блокировке экрана (включении дисплея)
 %hook SBLockScreenManager
 - (void)lockUIFromSource:(int)source withOptions:(id)options {
     %orig;
