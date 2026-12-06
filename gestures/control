@@ -1,8 +1,8 @@
 Package: com.ruzzincoder.simplegesturesx
 Name: SimpleGesturesX
-Version: 1.0.1
+Version: 1.0.2
 Architecture: iphoneos-arm64
-Description: Нативные жесты iPhone X (BSPlatform + Home Bar), статус-бар с часами слева и кнопки фонарика/камеры для iPhone 7 / 8
+Description: Нативные жесты iPhone X, полоска Home Bar и кнопки фонарика/камеры на экране блокировки для iPhone 7 и 8 (без баннера rdar)
 Maintainer: ruzzin-coder
 Author: ruzzin-coder
 Section: Tweaks
