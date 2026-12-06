@@ -15,15 +15,18 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld fakeroot dpkg-dev bzip2
+          sudo apt-get install -y clang lld fakeroot dpkg-dev bzip2 git
 
-      - name: Setup Theos
-        uses: theos/setup-theos@v2
-        with:
-          sdk: '16.5'
+      - name: Setup Theos and iOS 16 SDK
+        run: |
+          git clone --recursive --depth=1 https://github.com ~/theos
+          git clone --depth=1 https://github.com ~/sdks
+          mkdir -p ~/theos/sdks
+          cp -r ~/sdks/iPhoneOS16.*.sdk ~/theos/sdks/
 
       - name: Build .deb package
         run: |
+          export THEOS=~/theos
           cd src
           make package FINALPACKAGE=1
           mkdir -p ../debs
@@ -39,3 +42,4 @@ jobs:
           git add debs Packages Packages.bz2
           git commit -m "Build SimpleProudLock16.deb" || exit 0
           git push
+
