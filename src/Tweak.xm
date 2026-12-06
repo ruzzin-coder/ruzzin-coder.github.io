@@ -1,5 +1,8 @@
 #import <UIKit/UIKit.h>
 
+@interface SBUIProudLockContainerViewController : UIViewController
+@end
+
 %hook SBUIPasscodeBiometricResource
 - (BOOL)hasPearlSupport {
     return YES;
