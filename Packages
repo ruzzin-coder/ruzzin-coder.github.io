@@ -1,0 +1,16 @@
+Package: com.ruzzincoder.simpleproudlock16
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Maintainer: ruzzin-coder
+Installed-Size: 88
+Depends: mobilesubstrate (>= 0.9.5000)
+Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.0.0_iphoneos-arm64.deb
+Size: 2810
+MD5sum: b1afb6ff04b0acad53395ced22b7c24e
+SHA1: d993ba416ef76f99a2274e48469b158fe989ece9
+SHA256: e049f02b70cc40e7663dc3ea289ce88d22906bf1e4c9627c798b166980b0f894
+Section: Tweaks
+Description: Анимация замка Face ID на экране блокировки для iPhone 8 (iOS 16)
+Author: ruzzin-coder
+Name: SimpleProudLock16
+
