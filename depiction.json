@@ -1,0 +1,56 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tabs": [
+    {
+      "tabname": "Описание",
+      "class": "DepictionStackView",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "SimpleProudLock16"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "Добавляет системный замок **Face ID (ProudLock)** на экран блокировки iPhone с кнопкой Home на iOS 16.\n\n**Особенности:**\n* Анимация открытия замка при разблокировке через Touch ID или код-пароль\n* Адаптация позиции под твики Dynamic Island\n* Полная совместимость с rootless-джейлбрейками (Dopamine / palera1n)"
+        }
+      ]
+    },
+    {
+      "tabname": "Список изменений",
+      "class": "DepictionStackView",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Версия 1.0.3"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "* Добавлена совместимость с Dynamic Island (позиционирование замка под пилюлей)\n* Добавлена плавная анимация ухода открытого замка в Dynamic Island при разблокировке\n* Добавлен официальный список изменений (Changelog) в Sileo"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Версия 1.0.1 – 1.0.2"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "* Исправлено отображение замка на экранах без чёлки (iPhone 8)\n* Добавлена фирменная иконка пакета"
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionSubheaderView",
+          "title": "Версия 1.0.0"
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "* Первый релиз твика для iOS 16"
+        }
+      ]
+    }
+  ]
+}
