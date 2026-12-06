@@ -1,0 +1,34 @@
+com.ruzzincoder.simpleproudlock16 (1.0.9) unstable; urgency=low
+
+  * Добавлено отображение замка разблокировки прямо внутри динамического острова VisibleIsland.
+  * Добавлена интерактивная реакция на нажатие по острову и зелёная анимация открытия замка при разблокировке.
+  * Добавлена полная поддержка iPhone 7 (iOS 15.0 – 15.8) и iPhone 8 (iOS 16.0 – 16.7).
+
+ -- ruzzin-coder <ruzzin-coder@users.noreply.github.com>  Sun, 06 Dec 2026 21:35:00 +0300
+
+com.ruzzincoder.simpleproudlock16 (1.0.7) unstable; urgency=low
+
+  * Создано отдельное верхнее окно поверх Dynamic Island для перехвата касаний.
+  * Улучшена адаптация размеров и отступов иконки замка.
+
+ -- ruzzin-coder <ruzzin-coder@users.noreply.github.com>  Sun, 06 Dec 2026 21:25:00 +0300
+
+com.ruzzincoder.simpleproudlock16 (1.0.5) unstable; urgency=low
+
+  * Добавлен экран сканирования с иконкой и надписью Face ID перед вводом код-пароля при нажатии кнопки «Домой».
+  * Системная надпись «Touch ID или код-пароль» заменена на «Face ID или код-пароль».
+
+ -- ruzzin-coder <ruzzin-coder@users.noreply.github.com>  Sun, 06 Dec 2026 21:10:00 +0300
+
+com.ruzzincoder.simpleproudlock16 (1.0.2) unstable; urgency=low
+
+  * Исправлена отрисовка иконки замка на экране блокировки iOS 16.
+  * Добавлена поддержка архитектуры arm64e (Rootless).
+
+ -- ruzzin-coder <ruzzin-coder@users.noreply.github.com>  Sun, 06 Dec 2026 20:40:00 +0300
+
+com.ruzzincoder.simpleproudlock16 (1.0.1) unstable; urgency=low
+
+  * Первый релиз твика SimpleProudLock16 для устройств с Touch ID.
+
+ -- ruzzin-coder <ruzzin-coder@users.noreply.github.com>  Sun, 06 Dec 2026 20:10:00 +0300
