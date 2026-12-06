@@ -11,15 +11,15 @@
 @interface SBUIPasscodeLockViewWithKeypad : SBUIPasscodeLockViewBase
 @end
 
-static UIImageView *lockView = nil;
 static UIWindow *islandWin = nil;
 static UIView *pillView = nil;
+static UIImageView *islandLock = nil;
 static UIVisualEffectView *faceOverlay = nil;
 static BOOL unlocked = NO;
 static NSTimeInterval lastPrompt = 0;
 
 static UIImage *getLockImg(NSString *name) {
-    return [UIImage systemImageNamed:name withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:14.5 weight:UIImageSymbolWeightSemibold]];
+    return [UIImage systemImageNamed:name withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13.0 weight:UIImageSymbolWeightSemibold]];
 }
 
 @interface SPLTap : NSObject
@@ -27,60 +27,44 @@ static UIImage *getLockImg(NSString *name) {
 @end
 @implementation SPLTap
 + (void)tap {
-    if (unlocked) return;
-    [UIView animateWithDuration:0.15 animations:^{ lockView.transform = CGAffineTransformMakeScale(1.28, 1.28); }
-    completion:^(BOOL f) { [UIView animateWithDuration:0.3 animations:^{ lockView.transform = CGAffineTransformIdentity; }]; }];
-    pillView.alpha = 0; pillView.hidden = NO;
-    [UIView animateWithDuration:0.2 animations:^{ pillView.alpha = 1; pillView.transform = CGAffineTransformMakeScale(1.12, 1.18); }
-    completion:^(BOOL f) { [UIView animateWithDuration:0.25 animations:^{ pillView.alpha = 0; pillView.transform = CGAffineTransformIdentity; }
-    completion:^(BOOL f) { pillView.hidden = YES; }]; }];
+    if (unlocked || !pillView) return;
+    [UIView animateWithDuration:0.15 animations:^{
+        pillView.transform = CGAffineTransformMakeScale(1.08, 1.12);
+        islandLock.transform = CGAffineTransformMakeScale(1.25, 1.25);
+    } completion:^(BOOL f) {
+        [UIView animateWithDuration:0.35 delay:0 usingSpringWithDamping:0.45 initialSpringVelocity:0.8 options:0 animations:^{
+            pillView.transform = CGAffineTransformIdentity;
+            islandLock.transform = CGAffineTransformIdentity;
+        } completion:nil];
+    }];
 }
 @end
 
-static void setupIsland(UIWindowScene *scene) {
-    if (islandWin) return;
+static void setupVisibleIslandLock(UIWindowScene *scene) {
     CGFloat w = [UIScreen mainScreen].bounds.size.width;
-    CGRect f = CGRectMake((w - 122.0) / 2.0, 10.0, 122.0, 32.0);
-    islandWin = scene ? [[UIWindow alloc] initWithWindowScene:scene] : [[UIWindow alloc] initWithFrame:f];
-    islandWin.frame = f;
-    islandWin.windowLevel = UIWindowLevelAlert + 50.0;
-    islandWin.backgroundColor = [UIColor clearColor];
-    UIViewController *vc = [[UIViewController alloc] init];
-    vc.view.backgroundColor = [UIColor clearColor];
-    islandWin.rootViewController = vc;
-    pillView = [[UIView alloc] initWithFrame:vc.view.bounds];
-    pillView.backgroundColor = [UIColor blackColor];
-    pillView.layer.cornerRadius = 16.0;
-    pillView.layer.borderWidth = 1.5;
-    pillView.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.75].CGColor;
-    pillView.hidden = YES;
-    [vc.view addSubview:pillView];
-    [vc.view addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:[SPLTap class] action:@selector(tap)]];
-    islandWin.hidden = NO;
-}
-
-static void updateLock(UIView *dateView) {
-    if (!dateView || !dateView.superview) return;
-    if (dateView.window && dateView.window.windowScene) setupIsland(dateView.window.windowScene);
-    if (!lockView) {
-        lockView = [[UIImageView alloc] initWithImage:getLockImg(@"lock.fill")];
-        lockView.tintColor = [UIColor whiteColor];
-        lockView.contentMode = UIViewContentModeScaleAspectFit;
-        lockView.layer.shadowOpacity = 0.55;
-        lockView.layer.shadowRadius = 2.0;
-        lockView.layer.shadowOffset = CGSizeMake(0, 1);
-    }
-    if (lockView.superview != dateView.superview) {
-        [lockView removeFromSuperview];
-        [dateView.superview addSubview:lockView];
+    CGRect f = CGRectMake((w - 148.0) / 2.0, 10.0, 148.0, 30.0);
+    if (!islandWin) {
+        islandWin = scene ? [[UIWindow alloc] initWithWindowScene:scene] : [[UIWindow alloc] initWithFrame:f];
+        islandWin.frame = f;
+        islandWin.windowLevel = UIWindowLevelAlert + 100.0;
+        islandWin.backgroundColor = [UIColor clearColor];
+        UIViewController *vc = [[UIViewController alloc] init];
+        vc.view.backgroundColor = [UIColor clearColor];
+        islandWin.rootViewController = vc;
+        pillView = [[UIView alloc] initWithFrame:vc.view.bounds];
+        pillView.backgroundColor = [UIColor blackColor];
+        pillView.layer.cornerRadius = 15.0;
+        [vc.view addSubview:pillView];
+        islandLock = [[UIImageView alloc] initWithFrame:CGRectMake(148.0 - 26.0, 6.0, 18.0, 18.0)];
+        islandLock.image = getLockImg(@"lock.fill");
+        islandLock.tintColor = [UIColor whiteColor];
+        islandLock.contentMode = UIViewContentModeScaleAspectFit;
+        [pillView addSubview:islandLock];
+        [vc.view addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:[SPLTap class] action:@selector(tap)]];
     }
     if (!unlocked) {
-        CGFloat w = [UIScreen mainScreen].bounds.size.width;
-        lockView.transform = CGAffineTransformIdentity;
-        lockView.frame = CGRectMake((w - 18.0) / 2.0, 46.0, 18.0, 18.0);
-        lockView.alpha = 1.0;
-        lockView.hidden = NO;
-        if (islandWin) islandWin.hidden = NO;
+        islandWin.hidden = NO; pillView.hidden = NO; pillView.alpha = 1.0; pillView.transform = CGAffineTransformIdentity;
+        islandLock.image = getLockImg(@"lock.fill"); islandLock.tintColor = [UIColor whiteColor]; islandLock.alpha = 1.0; islandLock.transform = CGAffineTransformIdentity;
     }
 }
 
@@ -89,16 +73,13 @@ static void showFaceID(UIView *v) {
     lastPrompt = CACurrentMediaTime();
     [faceOverlay removeFromSuperview];
     faceOverlay = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
-    faceOverlay.frame = v.bounds;
-    faceOverlay.autoresizingMask = 18;
+    faceOverlay.frame = v.bounds; faceOverlay.autoresizingMask = 18;
     UIImageView *ico = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"faceid" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:44 weight:UIImageSymbolWeightRegular]]];
     ico.tintColor = [UIColor whiteColor];
     UILabel *lbl = [[UILabel alloc] init];
-    lbl.text = @"Face ID"; lbl.textColor = [UIColor whiteColor];
-    lbl.font = [UIFont systemFontOfSize:22 weight:UIFontWeightSemibold];
+    lbl.text = @"Face ID"; lbl.textColor = [UIColor whiteColor]; lbl.font = [UIFont systemFontOfSize:22 weight:UIFontWeightSemibold];
     UIStackView *st = [[UIStackView alloc] initWithArrangedSubviews:@[ico, lbl]];
-    st.axis = UILayoutConstraintAxisVertical; st.alignment = UIStackViewAlignmentCenter; st.spacing = 12;
-    st.translatesAutoresizingMaskIntoConstraints = NO;
+    st.axis = UILayoutConstraintAxisVertical; st.alignment = UIStackViewAlignmentCenter; st.spacing = 12; st.translatesAutoresizingMaskIntoConstraints = NO;
     [faceOverlay.contentView addSubview:st];
     [NSLayoutConstraint activateConstraints:@[
         [st.centerXAnchor constraintEqualToAnchor:faceOverlay.contentView.centerXAnchor],
@@ -114,8 +95,7 @@ static void showFaceID(UIView *v) {
 }
 
 %hook SBFLockScreenDateView
-- (void)layoutSubviews { %orig; updateLock(self); }
-- (void)didMoveToWindow { %orig; if (self.window) { unlocked = NO; lockView.image = getLockImg(@"lock.fill"); updateLock(self); } }
+- (void)didMoveToWindow { %orig; if (self.window) { unlocked = NO; setupVisibleIslandLock(self.window.windowScene); } }
 %end
 
 %hook CSPasscodeViewController
@@ -135,18 +115,18 @@ static void showFaceID(UIView *v) {
 
 %hook SBLockScreenManager
 - (void)_finishUIUnlockFromSource:(int)s withOptions:(id)o {
-    if (lockView && !unlocked) {
-        unlocked = YES; lockView.image = getLockImg(@"lock.open.fill");
-        pillView.alpha = 1; pillView.hidden = NO;
-        [UIView animateWithDuration:0.35 animations:^{
-            lockView.transform = CGAffineTransformConcat(CGAffineTransformMakeScale(0.3, 0.3), CGAffineTransformMakeTranslation(0, -24));
-            lockView.alpha = 0; pillView.transform = CGAffineTransformMakeScale(1.18, 1.22); pillView.alpha = 0;
-        } completion:^(BOOL f) { lockView.hidden = YES; pillView.hidden = YES; pillView.transform = CGAffineTransformIdentity; islandWin.hidden = YES; }];
+    if (islandWin && !unlocked) {
+        unlocked = YES;
+        islandLock.image = getLockImg(@"lock.open.fill");
+        islandLock.tintColor = [UIColor systemGreenColor];
+        [UIView animateWithDuration:0.22 animations:^{ islandLock.transform = CGAffineTransformMakeScale(1.2, 1.2); }
+        completion:^(BOOL f) {
+            [UIView animateWithDuration:0.3 delay:0.15 options:0 animations:^{
+                pillView.transform = CGAffineTransformMakeScale(0.78, 0.92); pillView.alpha = 0.0; islandLock.alpha = 0.0;
+            } completion:^(BOOL f2) { islandWin.hidden = YES; pillView.transform = CGAffineTransformIdentity; }];
+        }];
     }
     %orig;
 }
-- (void)lockUIFromSource:(int)s withOptions:(id)o {
-    %orig; unlocked = NO; islandWin.hidden = NO;
-    if (lockView) { lockView.image = getLockImg(@"lock.fill"); lockView.transform = CGAffineTransformIdentity; lockView.alpha = 1; lockView.hidden = NO; }
-}
+- (void)lockUIFromSource:(int)s withOptions:(id)o { %orig; unlocked = NO; setupVisibleIslandLock(nil); }
 %end
