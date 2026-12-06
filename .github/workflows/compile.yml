@@ -15,19 +15,15 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld fakeroot dpkg-dev bzip2 git curl unzip
+          sudo apt-get install -y clang lld fakeroot dpkg-dev bzip2
 
-      - name: Setup Theos and iOS 16 SDK
-        run: |
-          git clone --recursive https://github.com ~/theos
-          mkdir -p ~/theos/sdks
-          curl -L https://github.com -o sdks.zip
-          unzip -q sdks.zip
-          mv sdks-master/iPhoneOS16.*.sdk ~/theos/sdks/
+      - name: Setup Theos
+        uses: theos/setup-theos@v2
+        with:
+          sdk: '16.5'
 
       - name: Build .deb package
         run: |
-          export THEOS=~/theos
           cd src
           make package FINALPACKAGE=1
           mkdir -p ../debs
@@ -35,6 +31,7 @@ jobs:
 
       - name: Update APT Repo Index & Push
         run: |
+          git pull --rebase
           dpkg-scanpackages -m ./debs > Packages
           bzip2 -c9 Packages > Packages.bz2
           git config user.name "github-actions"
