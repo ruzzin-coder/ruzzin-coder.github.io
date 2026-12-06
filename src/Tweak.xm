@@ -1,81 +1,104 @@
 #import <UIKit/UIKit.h>
 
-@interface SBUIProudLockContainerViewController : UIViewController
-- (void)setAuthenticated:(BOOL)authenticated;
+@interface CSCoverSheetView : UIView
 @end
 
-@interface SBUIProudLockIconView : UIView
-- (void)setState:(NSInteger)state animated:(BOOL)animated completion:(id)completion;
+@interface CSCoverSheetViewController : UIViewController
 @end
 
-// 1. Включаем режим замка Face ID (Pearl) вместо Touch ID (Mesa)
-%hook SBUIPasscodeBiometricResource
-- (BOOL)hasPearlSupport {
-    return YES;
-}
-- (BOOL)hasMesaSupport {
-    return NO;
-}
-%end
+@interface SBUIPasscodeLockViewBase : UIView
+@end
 
-// 2. Разрешаем показ замка на экране блокировки iOS 16
-%hook CSCombinedListViewController
-- (BOOL)_shouldShowProudLock {
-    return YES;
-}
-%end
+static UIImageView *customLockView = nil;
+static BOOL isDeviceUnlocked = NO;
 
-%hook CSCoverSheetViewController
-- (BOOL)_shouldShowProudLock {
-    return YES;
-}
-%end
-
-// 3. Размещаем замок точно под Dynamic Island и центрируем по ширине экрана
-%hook SBUIProudLockContainerViewController
-- (void)viewDidLoad {
-    %orig;
-    self.view.hidden = NO;
-    self.view.alpha = 1.0;
-}
-
-- (void)viewDidLayoutSubviews {
-    %orig;
-    self.view.hidden = NO;
-    self.view.alpha = 1.0;
+// Функция создания и обновления позиции замка под Dynamic Island
+static void updateLockPosition(UIView *containerView) {
+    if (!containerView) return;
+    
+    if (!customLockView) {
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
+        UIImage *lockImg = [UIImage systemImageNamed:@"lock.fill" withConfiguration:config];
+        
+        customLockView = [[UIImageView alloc] initWithImage:lockImg];
+        customLockView.tintColor = [UIColor whiteColor];
+        customLockView.contentMode = UIViewContentModeScaleAspectFit;
+        customLockView.userInteractionEnabled = NO;
+        customLockView.layer.shadowColor = [UIColor blackColor].CGColor;
+        customLockView.layer.shadowOffset = CGSizeMake(0, 1);
+        customLockView.layer.shadowOpacity = 0.35;
+        customLockView.layer.shadowRadius = 2.0;
+    }
+    
+    if (customLockView.superview != containerView) {
+        [customLockView removeFromSuperview];
+        [containerView addSubview:customLockView];
+    }
+    
+    [containerView bringSubviewToFront:customLockView];
     
     CGFloat screenWidth = [UIScreen mainScreen].bounds.size.width;
-    CGRect frame = self.view.frame;
-    if (frame.size.width == 0 || frame.size.height == 0) {
-        frame.size = CGSizeMake(40, 40);
-    }
-    // Ставим замок ровно по центру под пилюлей Dynamic Island (44 pt от верха)
-    frame.origin.x = (screenWidth - frame.size.width) / 2.0;
-    frame.origin.y = 44.0;
-    self.view.frame = frame;
-}
-
-// 4. Анимация при разблокировке: замок открывается и уезжает вверх в Dynamic Island
-- (void)setAuthenticated:(BOOL)authenticated {
-    %orig;
-    if (authenticated) {
-        [UIView animateWithDuration:0.35 delay:0.15 options:UIViewAnimationOptionCurveEaseInOut animations:^{
-            self.view.transform = CGAffineTransformMakeTranslation(0, -22.0);
-            self.view.alpha = 0.0;
-        } completion:nil];
-    } else {
-        self.view.transform = CGAffineTransformIdentity;
-        self.view.alpha = 1.0;
+    CGFloat lockSize = 24.0;
+    
+    // Координата Y = 54 pt размещает замок ровно под пилюлей Dynamic Island (которая заканчивается на ~48 pt)
+    if (!isDeviceUnlocked) {
+        customLockView.transform = CGAffineTransformIdentity;
+        customLockView.frame = CGRectMake((screenWidth - lockSize) / 2.0, 54.0, lockSize, lockSize);
+        customLockView.alpha = 1.0;
+        customLockView.hidden = NO;
     }
 }
-%end
 
-// 5. Гарантируем видимость самой иконки замка
-%hook SBUIProudLockIconView
+// 1. Встраиваем замок напрямую в главный слой экрана блокировки (CoverSheet)
+%hook CSCoverSheetView
 - (void)layoutSubviews {
     %orig;
-    self.hidden = NO;
-    self.alpha = 1.0;
+    updateLockPosition(self);
+}
+
+- (void)didMoveToWindow {
+    %orig;
+    if (self.window) {
+        isDeviceUnlocked = NO;
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
+        customLockView.image = [UIImage systemImageNamed:@"lock.fill" withConfiguration:config];
+        updateLockPosition(self);
+    }
 }
 %end
 
+// 2. Анимация открытия замка и улёта вверх в Dynamic Island при разблокировке
+%hook SBCoverSheetPrimarySlidingViewController
+- (void)viewWillDisappear:(BOOL)animated {
+    %orig;
+    if (customLockView && !isDeviceUnlocked) {
+        isDeviceUnlocked = YES;
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
+        customLockView.image = [UIImage systemImageNamed:@"lock.open.fill" withConfiguration:config];
+        
+        [UIView animateWithDuration:0.35 delay:0.05 options:UIViewAnimationOptionCurveEaseInOut animations:^{
+            // Замок сжимается и уезжает внутрь пилюли Dynamic Island
+            customLockView.transform = CGAffineTransformConcat(
+                CGAffineTransformMakeScale(0.4, 0.4),
+                CGAffineTransformMakeTranslation(0, -28.0)
+            );
+            customLockView.alpha = 0.0;
+        } completion:nil];
+    }
+}
+%end
+
+// 3. Сброс состояния при блокировке экрана (включении дисплея)
+%hook SBLockScreenManager
+- (void)lockUIFromSource:(int)source withOptions:(id)options {
+    %orig;
+    isDeviceUnlocked = NO;
+    if (customLockView) {
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightSemibold];
+        customLockView.image = [UIImage systemImageNamed:@"lock.fill" withConfiguration:config];
+        customLockView.transform = CGAffineTransformIdentity;
+        customLockView.alpha = 1.0;
+        customLockView.hidden = NO;
+    }
+}
+%end
