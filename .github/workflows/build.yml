@@ -14,7 +14,7 @@ jobs:
       - name: Generate Packages
         run: |
           mkdir -p debs
-          dpkg-scanpackages -m ./debs > Packages
+          dpkg-scanpackages -m ./debs | sed 's|^Section: Tweaks|Section: Tweaks\nIcon: https://github.io: https://github.io: https://github.io|' > Packages
           bzip2 -c9 Packages > Packages.bz2
       - name: Commit index files
         run: |
