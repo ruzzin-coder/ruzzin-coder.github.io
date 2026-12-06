@@ -31,6 +31,8 @@ jobs:
         run: |
           export THEOS=~/theos
           cd src
+          mkdir -p layout/DEBIAN
+          if [ -f DEBIAN/changelog ]; then cp DEBIAN/changelog layout/DEBIAN/changelog; fi
           make package FINALPACKAGE=1
 
       - name: Update APT Repo Index & Push
@@ -39,10 +41,10 @@ jobs:
           git config user.email "github-actions@github.com"
           git pull --rebase -X ours
           mkdir -p ./debs
+          rm -f ./debs/*.deb
           cp src/packages/*.deb ./debs/
-          dpkg-scanpackages -m ./debs > Packages
+          dpkg-scanpackages -m ./debs | sed 's|^Section: Tweaks|Section: Tweaks\nSileoDepiction: https://github.io: https://github.io|' > Packages
           bzip2 -c9 Packages > Packages.bz2
           git add debs Packages Packages.bz2
           git commit -m "Build SimpleProudLock16.deb" || exit 0
           git push
-
