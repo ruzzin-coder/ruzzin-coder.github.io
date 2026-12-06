@@ -17,14 +17,27 @@
 + (BOOL)deviceSupportsButtons;
 @end
 
-// 1. Включение жестов iPhone X и Пункта управления из правого верхнего угла
+@interface _UIStatusBarVisualProvider_iOS : NSObject
++ (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info;
+@end
+
+// 1. Навигация жестами без кнопки Home и Пункт управления сверху справа
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return 2;
 }
 %end
 
-// 2. Мгновенные жесты без задержки
+// 2. Возвращаем часы слева, сеть, Wi-Fi и батарею справа (статус-бар iPhone X)
+%hook _UIStatusBarVisualProvider_iOS
++ (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info {
+    Class splitClass = NSClassFromString(@"_UIStatusBarVisualProvider_Split58");
+    if (splitClass) return splitClass;
+    return %orig;
+}
+%end
+
+// 3. Мгновенные жесты без задержки
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return YES; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(YES); }
@@ -50,7 +63,7 @@
 }
 %end
 
-// 3. Полное удаление красной подложки в верхней части экрана (когда frame уже посчитан в layoutSubviews)
+// 4. Удаляем красную подложку и текст rdar:45025538, не трогая часы и батарею
 %hook UIView
 - (void)layoutSubviews {
     %orig;
@@ -61,7 +74,6 @@
                 if (r > 0.65 && g < 0.4 && b < 0.4 && a > 0.1) {
                     self.backgroundColor = [UIColor clearColor];
                     self.hidden = YES;
-                    self.alpha = 0.0;
                 }
             }
         }
@@ -79,14 +91,14 @@
 }
 %end
 
-// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 5. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return YES; }
 - (BOOL)hasFlashlight { return YES; }
 - (BOOL)hasCamera { return YES; }
 %end
 
-// 5. Нижний отступ клавиатуры и Home Bar в приложениях
+// 6. Нижний отступ клавиатуры и Home Bar в приложениях
 %hook UIRemoteKeyboardWindow
 - (UIEdgeInsets)safeAreaInsets {
     UIEdgeInsets insets = %orig;
@@ -105,7 +117,7 @@
 }
 %end
 
-// 6. Скриншот кнопками Питание + Громкость вверх
+// 7. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return YES; }
 %end
