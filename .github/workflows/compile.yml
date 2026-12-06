@@ -1,8 +1,9 @@
-name: Compile Tweak with Theos
+name: Compile Tweaks with Theos
 on:
   push:
     paths:
       - 'src/**'
+      - 'gestures/**'
       - '.github/workflows/compile.yml'
 permissions:
   contents: write
@@ -27,13 +28,21 @@ jobs:
           mkdir -p ~/theos/sdks
           cp -r ~/sdks/iPhoneOS14.5.sdk ~/theos/sdks/
 
-      - name: Build .deb package
+      - name: Build .deb packages
         run: |
           export THEOS=~/theos
-          cd src
-          mkdir -p layout/DEBIAN
-          if [ -f DEBIAN/changelog ]; then cp DEBIAN/changelog layout/DEBIAN/changelog; fi
-          make package FINALPACKAGE=1
+          if [ -d "src" ]; then
+            cd src
+            mkdir -p layout/DEBIAN
+            if [ -f DEBIAN/changelog ]; then cp DEBIAN/changelog layout/DEBIAN/changelog; fi
+            make package FINALPACKAGE=1
+            cd ..
+          fi
+          if [ -d "gestures" ]; then
+            cd gestures
+            make package FINALPACKAGE=1
+            cd ..
+          fi
 
       - name: Update APT Repo Index & Push
         run: |
@@ -42,9 +51,10 @@ jobs:
           git pull --rebase -X ours
           mkdir -p ./debs
           rm -f ./debs/*.deb
-          cp src/packages/*.deb ./debs/
-          dpkg-scanpackages -m ./debs | sed 's|^Section: Tweaks|Section: Tweaks\nSileoDepiction: https://github.io: https://github.io|' > Packages
+          cp src/packages/*.deb ./debs/ 2>/dev/null || true
+          cp gestures/packages/*.deb ./debs/ 2>/dev/null || true
+          dpkg-scanpackages -m ./debs | sed 's|^Section: Tweaks|Section: Tweaks\nIcon: https://github.io|' > Packages
           bzip2 -c9 Packages > Packages.bz2
           git add debs Packages Packages.bz2
-          git commit -m "Build SimpleProudLock16.deb" || exit 0
+          git commit -m "Build Tweaks" || exit 0
           git push
