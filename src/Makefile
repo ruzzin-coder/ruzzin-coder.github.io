@@ -6,6 +6,6 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = SimpleProudLock16
 SimpleProudLock16_FILES = Tweak.xm
-SimpleProudLock16_CFLAGS = -fobjc-arc
+SimpleProudLock16_CFLAGS = -fobjc-arc -fno-modules
 
 include $(THEOS_MAKE_PATH)/tweak.mk
