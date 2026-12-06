@@ -1,5 +1,9 @@
 #import <UIKit/UIKit.h>
 
+@interface BSPlatform : NSObject
+- (NSInteger)homeButtonType;
+@end
+
 @interface SBHomeGestureSettings : NSObject
 - (void)setHomeGestureEnabled:(BOOL)enabled;
 - (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist;
@@ -13,7 +17,14 @@
 + (BOOL)deviceSupportsButtons;
 @end
 
-// 1. Включение системных жестов и полоски Home Bar БЕЗ подмены BSPlatform (убирает красную полосу rdar:45025538)
+// 1. Возвращаем жесты iPhone X и Пункт управления из правого верхнего угла
+%hook BSPlatform
+- (NSInteger)homeButtonType {
+    return 2;
+}
+%end
+
+// 2. Мгновенные жесты без задержки
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return YES; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(YES); }
@@ -33,30 +44,55 @@
 - (long long)medusaCapabilities { return 2; }
 %end
 
-// Разблокировка свайпом снизу вверх на экране блокировки без кнопки Home
-%hook CSCoverSheetViewController
-- (BOOL)_hasHomeButton { return NO; }
-%end
-
-%hook SBDashBoardViewController
-- (BOOL)_hasHomeButton { return NO; }
-%end
-
-// Отключаем задержку свайпов у нижнего края в приложениях
 %hook UIViewController
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
     return UIRectEdgeNone;
 }
 %end
 
-// 2. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 3. Скрываем красную полосу rdar:45025538 по тексту и по координатам в самом верху экрана
+%hook UILabel
+- (void)setText:(NSString *)text {
+    %orig;
+    if (text && [text containsString:@"rdar:"]) {
+        self.hidden = YES;
+        self.alpha = 0.0;
+        if (self.superview) {
+            self.superview.hidden = YES;
+            self.superview.alpha = 0.0;
+            if (self.superview.superview && self.superview.superview.frame.size.height <= 45.0) {
+                self.superview.superview.hidden = YES;
+                self.superview.superview.alpha = 0.0;
+            }
+        }
+    }
+}
+%end
+
+%hook UIView
+- (void)setBackgroundColor:(UIColor *)color {
+    if (color && self.frame.origin.y == 0 && self.frame.size.width >= 300.0 && self.frame.size.height > 15.0 && self.frame.size.height <= 44.0) {
+        CGFloat r = 0, g = 0, b = 0, a = 0;
+        if ([color getRed:&r green:&g blue:&b alpha:&a]) {
+            if (r > 0.7 && g < 0.35 && b < 0.35) {
+                %orig([UIColor clearColor]);
+                self.hidden = YES;
+                return;
+            }
+        }
+    }
+    %orig;
+}
+%end
+
+// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return YES; }
 - (BOOL)hasFlashlight { return YES; }
 - (BOOL)hasCamera { return YES; }
 %end
 
-// 3. Нижний отступ клавиатуры и Home Bar в приложениях
+// 5. Нижний отступ клавиатуры и Home Bar в приложениях
 %hook UIRemoteKeyboardWindow
 - (UIEdgeInsets)safeAreaInsets {
     UIEdgeInsets insets = %orig;
@@ -75,7 +111,7 @@
 }
 %end
 
-// 4. Скриншот кнопками Питание + Громкость вверх
+// 6. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return YES; }
 %end
