@@ -1,17 +1,17 @@
 Package: com.ruzzincoder.simpleproudlock16
-Version: 1.1.0
+Version: 1.1.1
 Architecture: iphoneos-arm64
 Maintainer: ruzzin-coder
 Installed-Size: 188
 Depends: mobilesubstrate (>= 0.9.5000)
-Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.1.0_iphoneos-arm64.deb
-Size: 11684
-MD5sum: ac10ecf5897fce88096506a4445c34f7
-SHA1: 33da8c7d55f95dbeb6d8f6249d1a6cd39fdc988d
-SHA256: be956e3f983a60f3abd0751694d7473f0c37cf7bb3e1b0e086c750b6e5d1d2cf
+Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.1.1_iphoneos-arm64.deb
+Size: 11674
+MD5sum: b967a4c542ab5a09cd5d52165d87bd0a
+SHA1: f24460da0063b64c76c0589e1d4672760fea75e0
+SHA256: 83e2272a23493f12099b540cc0db5e57f6344b26772738c8c222e1e33d2603fe
 Section: Tweaks
 SileoDepiction: https://github.io: https://github.io
-Description: Замок разблокировки внутри динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
+Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
 Changelog: https://github.io
 Icon: https://github.io
