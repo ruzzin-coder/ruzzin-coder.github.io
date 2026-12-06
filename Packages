@@ -10,7 +10,7 @@ MD5sum: af630afc88539aa11ec27748e1a5c388
 SHA1: c6bb8e555d2bb91dd99afee3e8ab725fdeeb311f
 SHA256: c7754a4ace51eb596ad81507b80165767a0f6b5aca41827ef7a77baa55b03c51
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Нативные жесты iPhone X, полоска Home Bar и кнопки фонарика/камеры на экране блокировки для iPhone 7 и 8 (без баннера rdar)
 Author: ruzzin-coder
 Icon: https://github.io
@@ -28,7 +28,7 @@ MD5sum: fb9edd2d9c6f33e7fec29cd004ff8c91
 SHA1: 67eed8787a3bac104f1e6d147a561b2d93adbf45
 SHA256: a7b7a34bc5078ab079e73cc368de57cf1e742544bfbc6abd96d11a28d3a20d06
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
 Changelog: https://github.io
