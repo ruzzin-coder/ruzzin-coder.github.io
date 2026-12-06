@@ -86,3 +86,22 @@ Icon: https://github.io
 Name: SimpleProudLock16
 Sileodepiction: https://github.io
 
+Package: com.ruzzincoder.simpleproudlock16
+Version: 1.0.5
+Architecture: iphoneos-arm64
+Maintainer: ruzzin-coder
+Installed-Size: 188
+Depends: mobilesubstrate (>= 0.9.5000)
+Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.0.5_iphoneos-arm64.deb
+Size: 9760
+MD5sum: 246de0827b75b91e63bcc7adad3328ab
+SHA1: 9836d47c0793900f1c6802f0821d0ff0038b3007
+SHA256: 3526936ecbf3051e5be934e02fcda6a5000c4ec91083176ee1af843a0957a122
+Section: Tweaks
+Description: Замок Face ID под Dynamic Island, анимация сканирования Face ID при нажатии кнопки Home и текст «Face ID или код-пароль»
+Author: ruzzin-coder
+Changelog: https://github.io
+Icon: https://github.io
+Name: SimpleProudLock16
+Sileodepiction: https://github.io
+
