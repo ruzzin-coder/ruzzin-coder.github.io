@@ -19,8 +19,9 @@ jobs:
 
       - name: Setup Theos and iOS 16 SDK
         run: |
-          git clone --recursive --depth=1 https://github.com ~/theos
-          git clone --depth=1 https://github.com ~/sdks
+          GH="https://github.com"
+          git clone --recursive --depth=1 "$GH/theos/theos.git" ~/theos
+          git clone --depth=1 "$GH/theos/sdks.git" ~/sdks
           mkdir -p ~/theos/sdks
           cp -r ~/sdks/iPhoneOS16.*.sdk ~/theos/sdks/
 
