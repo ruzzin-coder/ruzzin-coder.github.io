@@ -15,7 +15,8 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y fakeroot dpkg-dev bzip2 git curl xz-utils zstd
+          sudo apt-get install -y fakeroot dpkg-dev bzip2 git curl xz-utils zstd libtinfo6
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5
 
       - name: Setup Theos, Toolchain and iOS 16 SDK
         run: |
