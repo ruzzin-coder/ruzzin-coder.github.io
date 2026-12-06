@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
 
 @interface SBFLockScreenDateView : UIView
 @end
@@ -12,7 +13,24 @@ static UIVisualEffectView *faceIDOverlay = nil;
 static BOOL isUnlocked = NO;
 static BOOL isShowingFaceIDPrompt = NO;
 
-// 1. Создание и позиционирование замка под Dynamic Island и над датой
+// Безопасный поиск активного окна без устаревших методов (для iOS 14.5 – 16)
+static UIWindow *getActiveKeyWindow(void) {
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (scene.activationState == UISceneActivationStateForegroundActive && [scene isKindOfClass:[UIWindowScene class]]) {
+            UIWindowScene *windowScene = (UIWindowScene *)scene;
+            for (UIWindow *w in windowScene.windows) {
+                if (w.isKeyWindow) {
+                    return w;
+                }
+            }
+            if (windowScene.windows.count > 0) {
+                return windowScene.windows.firstObject;
+            }
+        }
+    }
+    return nil;
+}
+
 static void attachProudLockToDateView(UIView *dateView) {
     if (!dateView || !dateView.superview) return;
     UIView *parent = dateView.superview;
@@ -52,7 +70,6 @@ static void attachProudLockToDateView(UIView *dateView) {
     }
 }
 
-// 2. Показ всплывающего экрана сканирования "Face ID" перед код-паролем
 static void showFaceIDScanOverlay(UIWindow *window, void (^completion)(void)) {
     if (!window) {
         if (completion) completion();
@@ -62,10 +79,9 @@ static void showFaceIDScanOverlay(UIWindow *window, void (^completion)(void)) {
     if (!faceIDOverlay) {
         UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark];
         faceIDOverlay = [[UIVisualEffectView alloc] initWithEffect:blur];
-        faceIDOverlay.frame = [UIScreen mainScreen].bounds;
+        faceIDOverlay.frame = window.bounds;
         faceIDOverlay.userInteractionEnabled = NO;
         
-        // Надпись "Face ID" по центру экрана (как на скриншоте)
         UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 200, 40)];
         label.center = CGPointMake(faceIDOverlay.bounds.size.width / 2.0, faceIDOverlay.bounds.size.height / 2.0 - 20.0);
         label.text = @"Face ID";
@@ -79,7 +95,6 @@ static void showFaceIDScanOverlay(UIWindow *window, void (^completion)(void)) {
     faceIDOverlay.alpha = 0.0;
     [window addSubview:faceIDOverlay];
     
-    // Анимация появления "Face ID" и лёгкого покачивания замка
     [UIView animateWithDuration:0.18 animations:^{
         faceIDOverlay.alpha = 1.0;
     }];
@@ -92,7 +107,6 @@ static void showFaceIDScanOverlay(UIWindow *window, void (^completion)(void)) {
         [proudLockView.layer addAnimation:shake forKey:@"shake"];
     }
     
-    // Через 0.85 секунды плавно убираем надпись "Face ID" и открываем ввод код-пароля
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.85 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         [UIView animateWithDuration:0.2 animations:^{
             faceIDOverlay.alpha = 0.0;
@@ -120,12 +134,11 @@ static void showFaceIDScanOverlay(UIWindow *window, void (^completion)(void)) {
 }
 %end
 
-// Перехватываем открытие экрана ввода код-пароля (при нажатии кнопки Home или свайпе)
 %hook SBLockScreenManager
 - (void)setPasscodeVisible:(BOOL)visible animated:(BOOL)animated {
     if (visible && !isUnlocked && !isShowingFaceIDPrompt) {
         isShowingFaceIDPrompt = YES;
-        UIWindow *keyWindow = [UIApplication sharedApplication].keyWindow;
+        UIWindow *keyWindow = getActiveKeyWindow();
         showFaceIDScanOverlay(keyWindow, ^{
             %orig(YES, animated);
             isShowingFaceIDPrompt = NO;
