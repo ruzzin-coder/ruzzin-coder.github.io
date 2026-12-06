@@ -1,19 +1,19 @@
 Package: com.ruzzincoder.simplegesturesx
-Version: 1.0.2
+Version: 1.0.3
 Architecture: iphoneos-arm64
 Maintainer: ruzzin-coder
 Installed-Size: 184
 Depends: mobilesubstrate (>= 0.9.5000)
-Filename: ./debs/com.ruzzincoder.simplegesturesx_1.0.2_iphoneos-arm64.deb
+Filename: ./debs/com.ruzzincoder.simplegesturesx_1.0.3_iphoneos-arm64.deb
 Size: 5356
-MD5sum: af630afc88539aa11ec27748e1a5c388
-SHA1: c6bb8e555d2bb91dd99afee3e8ab725fdeeb311f
-SHA256: c7754a4ace51eb596ad81507b80165767a0f6b5aca41827ef7a77baa55b03c51
+MD5sum: bf5ed40158d13281dd7cd2589b873774
+SHA1: 389c7e60270f90369540fc0abf587f3d6917bde7
+SHA256: cc794d45b7d845073a695fced6074fe82040a047cf4e7f6e8efeb0e418a58bf8
 Section: Tweaks
-Icon: https://github.io: https://github.io: https://github.io
-Description: Нативные жесты iPhone X, полоска Home Bar и кнопки фонарика/камеры на экране блокировки для iPhone 7 и 8 (без баннера rdar)
-Author: ruzzin-coder
 Icon: https://github.io
+Description: Мгновенные жесты iPhone X без задержки, удаление красной полосы rdar и кнопки фонарика/камеры для iPhone 7 и 8
+Author: ruzzin-coder
+Icon: https://ruzzin-coder.github.io/CydiaIcon.png
 Name: SimpleGesturesX
 
 Package: com.ruzzincoder.simpleproudlock16
@@ -23,12 +23,12 @@ Maintainer: ruzzin-coder
 Installed-Size: 188
 Depends: mobilesubstrate (>= 0.9.5000)
 Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.1.1_iphoneos-arm64.deb
-Size: 11666
-MD5sum: fb9edd2d9c6f33e7fec29cd004ff8c91
-SHA1: 67eed8787a3bac104f1e6d147a561b2d93adbf45
-SHA256: a7b7a34bc5078ab079e73cc368de57cf1e742544bfbc6abd96d11a28d3a20d06
+Size: 11690
+MD5sum: 54f82ad9d8834ffeb0bb2acbbdb344e7
+SHA1: b0f1c273de77a085e3be69f5d92dab2b28135c3f
+SHA256: 28d123140df81ad34078965d38367dbedaa006ca9814c0c61f7565b7510bf552
 Section: Tweaks
-Icon: https://github.io: https://github.io: https://github.io
+Icon: https://github.io
 Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
 Changelog: https://github.io
