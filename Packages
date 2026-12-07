@@ -5,10 +5,10 @@ Maintainer: ruzzin-coder
 Installed-Size: 184
 Depends: mobilesubstrate (>= 0.9.5000)
 Filename: ./debs/com.ruzzincoder.simplegesturesx_1.1.5_iphoneos-arm64.deb
-Size: 5250
-MD5sum: 431c3a09644f0c377cfbd59fb3b8405c
-SHA1: ec9149ef1253fb92817eee111b49e59301287f4b
-SHA256: f50901d2a68368684c4e202c922a4ab51098d25b111331c796fb9ef6c69cb442
+Size: 5246
+MD5sum: 6c2133774645c2e29d80471c94f2930d
+SHA1: af43fa4cbc3d6de9985c2b8aa8140d5f47cea1d8
+SHA256: 5a437a66c568bbeecc3d6ced0a253114268cee18a68110270be54ae17b99071e
 Section: Tweaks
 Icon: https://github.io
 Description: Жесты  для iPhone 7 / 8
@@ -24,9 +24,9 @@ Installed-Size: 184
 Depends: mobilesubstrate (>= 0.9.5000)
 Filename: ./debs/com.ruzzincoder.simpleproudlock16_1.1.1_iphoneos-arm64.deb
 Size: 6538
-MD5sum: 02a3d3d00745048c220d89d624aa7b72
-SHA1: b4fae765cdd22649eac25e976dccfc0fd9a1eace
-SHA256: b2e61246aa11459e9cce5835c24ecb3e2786f72add78076c9afac2ded6a32ed9
+MD5sum: ce34eacd1cd8e2adce983a513c7406e0
+SHA1: a6cca06b44b427ede3f27c7d069c2bdbcc7718c3
+SHA256: 1519bdc2ed9745f1140758dcab769e44912a5cbc6f3dba1cec559db854c9d3ed
 Section: Tweaks
 Icon: https://github.io
 Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
