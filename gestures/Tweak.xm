@@ -18,14 +18,10 @@ static BOOL tweakEnabled = YES;
 static void loadPrefs(void) {
     NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/jb/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
     if (!prefs) prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
-    if (prefs && prefs[@"enabled"] != nil) {
-        tweakEnabled = [prefs[@"enabled"] boolValue];
-    } else {
-        tweakEnabled = YES;
-    }
+    tweakEnabled = (prefs && prefs[@"enabled"] != nil) ? [prefs[@"enabled"] boolValue] : YES;
 }
 
-// 1. Включаем нативные жесты iPhone X без подмены BSPlatform (часы и уведомления остаются на месте!)
+// 1. Включаем нативные жесты iPhone X без задержки и без сдвига часов/уведомлений
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return tweakEnabled ? YES : %orig; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
@@ -45,12 +41,27 @@ static void loadPrefs(void) {
 - (long long)medusaCapabilities { return tweakEnabled ? 2 : %orig; }
 %end
 
-// 2. Разблокировка свайпом вверх и Пункт управления из правого верхнего угла (как в HomeGesture1315)
+// 2. Перенос Пункта управления в правый верхний угол (как в HomeGesture1315 на iOS 15/16)
 %hook SBControlCenterController
-- (BOOL)_shouldShowControlCenterFromBottomEdge { return tweakEnabled ? NO : %orig; }
-- (BOOL)isPresentedFromTopRight { return tweakEnabled ? YES : %orig; }
+- (BOOL)_shouldAllowControlCenterGesture {
+    return tweakEnabled ? YES : %orig;
+}
+- (unsigned long long)presentingEdge {
+    return tweakEnabled ? 1 : %orig; // 1 = Top (правый верхний угол), 4 = Bottom (снизу)
+}
 %end
 
+%hook SBSystemGestureManager
+- (BOOL)isGestureWithTypeAllowed:(unsigned long long)type {
+    // Блокируем нижний жест вызова Пункта управления (тип 15/16), оставляя свайп домой
+    if (tweakEnabled && (type == 15 || type == 16)) {
+        return NO;
+    }
+    return %orig;
+}
+%end
+
+// 3. Разблокировка свайпом снизу вверх на экране блокировки без сдвига часов
 %hook CSCoverSheetViewController
 - (BOOL)_hasHomeButton { return tweakEnabled ? NO : %orig; }
 %end
@@ -65,14 +76,14 @@ static void loadPrefs(void) {
 }
 %end
 
-// 3. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasFlashlight { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasCamera { return tweakEnabled ? YES : %orig; }
 %end
 
-// 4. Скриншот кнопками Питание + Громкость вверх
+// 5. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return tweakEnabled ? YES : %orig; }
 %end
