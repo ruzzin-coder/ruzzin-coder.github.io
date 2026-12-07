@@ -1,9 +1,5 @@
 #import <UIKit/UIKit.h>
 
-@interface BSPlatform : NSObject
-- (NSInteger)homeButtonType;
-@end
-
 @interface SBHomeGestureSettings : NSObject
 - (void)setHomeGestureEnabled:(BOOL)enabled;
 - (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist;
@@ -17,76 +13,72 @@
 + (BOOL)deviceSupportsButtons;
 @end
 
-@interface _UIStatusBarVisualProvider_iOS : NSObject
-+ (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info;
-@end
+static BOOL tweakEnabled = YES;
 
-// 1. Включаем навигацию жестами iPhone X и Пункт управления из правого верхнего угла
-%hook BSPlatform
-- (NSInteger)homeButtonType {
-    return 2;
+static void loadPrefs(void) {
+    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/jb/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
+    if (!prefs) prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
+    if (prefs && prefs[@"enabled"] != nil) {
+        tweakEnabled = [prefs[@"enabled"] boolValue];
+    } else {
+        tweakEnabled = YES;
+    }
 }
-%end
 
-// 2. Классический статус-бар iPhone 7/8 (оператор слева, часы по центру, батарея справа)
-%hook _UIStatusBarVisualProvider_iOS
-+ (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info {
-    Class legacyClass = NSClassFromString(@"_UIStatusBarVisualProvider_LegacyPhone");
-    if (legacyClass) return legacyClass;
-    return %orig;
-}
-%end
-
-// 3. Штатная сетка иконок 4.7" экрана iPhone 7 / 8
-%hook SBHDefaultIconListLayoutProvider
-- (unsigned long long)screenType {
-    return 2;
-}
-%end
-
-// 4. Мгновенные жесты без задержки
+// 1. Включаем нативные жесты iPhone X без подмены BSPlatform (часы и уведомления остаются на месте!)
 %hook SBHomeGestureSettings
-- (BOOL)isHomeGestureEnabled { return YES; }
-- (void)setHomeGestureEnabled:(BOOL)enabled { %orig(YES); }
-- (double)edgeDistanceToIgnoreForHomeGesture { return 0.0; }
-- (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist { %orig(0.0); }
-- (BOOL)preventMultipleEdgesAfterAppLaunch { return NO; }
-- (double)homeGestureSwipeDelay { return 0.0; }
-- (double)minimumYDistanceForHomeOrAppSwitcher { return 5.0; }
+- (BOOL)isHomeGestureEnabled { return tweakEnabled ? YES : %orig; }
+- (void)setHomeGestureEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
+- (double)edgeDistanceToIgnoreForHomeGesture { return tweakEnabled ? 0.0 : %orig; }
+- (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist { %orig(tweakEnabled ? 0.0 : dist); }
+- (BOOL)preventMultipleEdgesAfterAppLaunch { return tweakEnabled ? NO : %orig; }
+- (double)homeGestureSwipeDelay { return tweakEnabled ? 0.0 : %orig; }
+- (double)minimumYDistanceForHomeOrAppSwitcher { return tweakEnabled ? 8.0 : %orig; }
 %end
 
 %hook SBFHomeGrabberSettings
-- (BOOL)isEnabled { return YES; }
-- (void)setEnabled:(BOOL)enabled { %orig(YES); }
+- (BOOL)isEnabled { return tweakEnabled ? YES : %orig; }
+- (void)setEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
 %end
 
 %hook SBPlatformController
-- (long long)medusaCapabilities { return 2; }
+- (long long)medusaCapabilities { return tweakEnabled ? 2 : %orig; }
+%end
+
+// 2. Разблокировка свайпом вверх и Пункт управления из правого верхнего угла (как в HomeGesture1315)
+%hook SBControlCenterController
+- (BOOL)_shouldShowControlCenterFromBottomEdge { return tweakEnabled ? NO : %orig; }
+- (BOOL)isPresentedFromTopRight { return tweakEnabled ? YES : %orig; }
+%end
+
+%hook CSCoverSheetViewController
+- (BOOL)_hasHomeButton { return tweakEnabled ? NO : %orig; }
+%end
+
+%hook SBDashBoardViewController
+- (BOOL)_hasHomeButton { return tweakEnabled ? NO : %orig; }
 %end
 
 %hook UIViewController
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
-    return UIRectEdgeNone;
+    return tweakEnabled ? UIRectEdgeNone : %orig;
 }
 %end
 
-// 5. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 3. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
-+ (BOOL)deviceSupportsButtons { return YES; }
-- (BOOL)hasFlashlight { return YES; }
-- (BOOL)hasCamera { return YES; }
++ (BOOL)deviceSupportsButtons { return tweakEnabled ? YES : %orig; }
+- (BOOL)hasFlashlight { return tweakEnabled ? YES : %orig; }
+- (BOOL)hasCamera { return tweakEnabled ? YES : %orig; }
 %end
 
-// 6. Нижний отступ только для клавиатуры
-%hook UIRemoteKeyboardWindow
-- (UIEdgeInsets)safeAreaInsets {
-    UIEdgeInsets insets = %orig;
-    insets.bottom = 34.0;
-    return insets;
-}
-%end
-
-// 7. Скриншот кнопками Питание + Громкость вверх
+// 4. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
-- (BOOL)disablesHomeButtonForScreenshot { return YES; }
+- (BOOL)disablesHomeButtonForScreenshot { return tweakEnabled ? YES : %orig; }
 %end
+
+%ctor {
+    loadPrefs();
+    CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, (CFNotificationCallback)loadPrefs, CFSTR("com.ruzzincoder.simplegesturesx/ReloadPrefs"), NULL, CFNotificationSuspensionBehaviorCoalesce);
+    %init;
+}
