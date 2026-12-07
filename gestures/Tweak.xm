@@ -16,10 +16,10 @@
 @interface SBControlCenterController : NSObject
 + (instancetype)sharedInstance;
 - (void)presentAnimated:(BOOL)animated;
-- (BOOL)isPresented;
 @end
 
 static BOOL tweakEnabled = YES;
+static BOOL allowTopRightCC = NO;
 
 static void loadPrefs(void) {
     NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/jb/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
@@ -36,7 +36,8 @@ static void loadPrefs(void) {
     if (!tweakEnabled || gr.state != UIGestureRecognizerStateBegan) return;
     CGFloat w = [UIScreen mainScreen].bounds.size.width;
     CGPoint loc = [gr locationInView:nil];
-    if (loc.x > w - 105.0) {
+    if (loc.x > w - 110.0) {
+        allowTopRightCC = YES;
         Class ccClass = NSClassFromString(@"SBControlCenterController");
         if (ccClass && [ccClass respondsToSelector:@selector(sharedInstance)]) {
             SBControlCenterController *cc = [ccClass sharedInstance];
@@ -44,11 +45,14 @@ static void loadPrefs(void) {
                 [cc presentAnimated:YES];
             }
         }
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            allowTopRightCC = NO;
+        });
     }
 }
 @end
 
-// 1. Безопасное включение жестов iPhone X без задержки (iOS 15 + iOS 16)
+// 1. Мгновенные жесты iPhone X без задержки (часы и уведомления остаются наверху под часами!)
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return tweakEnabled ? YES : %orig; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
@@ -66,13 +70,14 @@ static void loadPrefs(void) {
 - (long long)medusaCapabilities { return tweakEnabled ? 2 : %orig; }
 %end
 
-// 2. Убираем шторку Пункта управления снизу и переносим её в правый верхний угол
+// 2. Блокируем выезд шторки Пункта управления снизу и открываем её только из правого верхнего угла
 %hook SBControlCenterController
-- (BOOL)_shouldShowControlCenterFromBottomEdge {
-    return tweakEnabled ? NO : %orig;
+- (BOOL)canBePresented {
+    if (tweakEnabled && !allowTopRightCC) return NO;
+    return %orig;
 }
 - (BOOL)_shouldAllowControlCenterGesture {
-    return tweakEnabled ? YES : %orig;
+    return tweakEnabled ? allowTopRightCC : %orig;
 }
 - (void)loadView {
     %orig;
@@ -97,29 +102,20 @@ static void loadPrefs(void) {
 }
 %end
 
-// 3. Разблокировка свайпом снизу вверх на экране блокировки
-%hook CSCoverSheetViewController
-- (BOOL)_hasHomeButton { return tweakEnabled ? NO : %orig; }
-%end
-
-%hook SBDashBoardViewController
-- (BOOL)_hasHomeButton { return tweakEnabled ? NO : %orig; }
-%end
-
 %hook UIViewController
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
     return tweakEnabled ? UIRectEdgeNone : %orig;
 }
 %end
 
-// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 3. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasFlashlight { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasCamera { return tweakEnabled ? YES : %orig; }
 %end
 
-// 5. Скриншот кнопками Питание + Громкость вверх
+// 4. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return tweakEnabled ? YES : %orig; }
 %end
