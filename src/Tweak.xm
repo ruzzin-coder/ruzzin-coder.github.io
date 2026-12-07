@@ -1,123 +1,202 @@
 #import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
 
-@interface BSPlatform : NSObject
-- (NSInteger)homeButtonType;
+@interface SBFLockScreenDateView : UIView
 @end
 
-@interface SBHomeGestureSettings : NSObject
-- (void)setHomeGestureEnabled:(BOOL)enabled;
-- (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist;
+@interface CSCoverSheetViewController : UIViewController
 @end
 
-@interface SBFHomeGrabberSettings : NSObject
-- (void)setEnabled:(BOOL)enabled;
+@interface CSPasscodeViewController : UIViewController
 @end
 
-@interface CSQuickActionsViewController : UIViewController
-+ (BOOL)deviceSupportsButtons;
+@interface SBUIPasscodeLockViewBase : UIView
+- (void)updateStatusText:(NSString *)text subtitle:(NSString *)subtitle animated:(BOOL)animated;
 @end
 
-@interface _UIStatusBarVisualProvider_iOS : NSObject
-+ (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info;
+@interface SBUIPasscodeLockViewWithKeypad : SBUIPasscodeLockViewBase
 @end
 
-// 1. Жесты iPhone X и Пункт управления сверху справа
-%hook BSPlatform
-- (NSInteger)homeButtonType {
-    return 2;
+static UIWindow *islandWin = nil;
+static UIView *islandPill = nil;
+static UIImageView *islandIcon = nil;
+static UIVisualEffectView *faceBlurOverlay = nil;
+static BOOL isUnlocked = NO;
+static NSTimeInterval lastScanTime = 0;
+
+static UIImage *sysIcon(NSString *name, CGFloat pt, UIImageSymbolWeight weight) {
+    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:pt weight:weight];
+    return [UIImage systemImageNamed:name withConfiguration:cfg];
 }
-%end
 
-// 2. Статус-бар iPhone X (часы слева, сеть и батарея справа)
-%hook _UIStatusBarVisualProvider_iOS
-+ (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info {
-    Class splitClass = NSClassFromString(@"_UIStatusBarVisualProvider_Split58");
-    if (splitClass) return splitClass;
-    return %orig;
+// Создаём окно поверх VisibleIsland (уровень 1000000.0)
+static void ensureIslandOverlay(UIWindowScene *scene) {
+    CGFloat w = [UIScreen mainScreen].bounds.size.width;
+    // Координаты пилюли VisibleIsland по центру вверху (Y = 14 pt, высота 28 pt)
+    CGRect pillFrame = CGRectMake((w - 136.0) / 2.0, 14.0, 136.0, 28.0);
+    
+    if (!islandWin) {
+        islandWin = scene ? [[UIWindow alloc] initWithWindowScene:scene] : [[UIWindow alloc] initWithFrame:pillFrame];
+        islandWin.frame = pillFrame;
+        islandWin.windowLevel = 1000000.0;
+        islandWin.backgroundColor = [UIColor clearColor];
+        islandWin.userInteractionEnabled = NO;
+        
+        UIViewController *vc = [[UIViewController alloc] init];
+        vc.view.backgroundColor = [UIColor clearColor];
+        islandWin.rootViewController = vc;
+        
+        islandPill = [[UIView alloc] initWithFrame:vc.view.bounds];
+        islandPill.backgroundColor = [UIColor clearColor];
+        islandPill.layer.cornerRadius = 14.0;
+        [vc.view addSubview:islandPill];
+        
+        // Значок в правой части пилюли VisibleIsland (как на 00:17 видео)
+        islandIcon = [[UIImageView alloc] initWithFrame:CGRectMake(136.0 - 24.0, 5.0, 18.0, 18.0)];
+        islandIcon.contentMode = UIViewContentModeScaleAspectFit;
+        islandIcon.tintColor = [UIColor whiteColor];
+        islandIcon.alpha = 0.0;
+        [islandPill addSubview:islandIcon];
+    }
+    islandWin.hidden = NO;
 }
-%end
 
-// 3. Мгновенные жесты без задержки
-%hook SBHomeGestureSettings
-- (BOOL)isHomeGestureEnabled { return YES; }
-- (void)setHomeGestureEnabled:(BOOL)enabled { %orig(YES); }
-- (double)edgeDistanceToIgnoreForHomeGesture { return 0.0; }
-- (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist { %orig(0.0); }
-- (BOOL)preventMultipleEdgesAfterAppLaunch { return NO; }
-- (double)homeGestureSwipeDelay { return 0.0; }
-- (double)minimumYDistanceForHomeOrAppSwitcher { return 10.0; }
-%end
-
-%hook SBFHomeGrabberSettings
-- (BOOL)isEnabled { return YES; }
-- (void)setEnabled:(BOOL)enabled { %orig(YES); }
-%end
-
-%hook SBPlatformController
-- (long long)medusaCapabilities { return 2; }
-%end
-
-%hook UIViewController
-- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
-    return UIRectEdgeNone;
+// Анимация сканирования Face ID в пилюле острова + надпись Face ID по центру экрана (как на 00:16–00:18)
+static void triggerFaceIDScan(UIView *hostView) {
+    if (!hostView || isUnlocked || CACurrentMediaTime() - lastScanTime < 1.1) return;
+    lastScanTime = CACurrentMediaTime();
+    
+    ensureIslandOverlay(hostView.window.windowScene);
+    
+    // 1. Показываем белую иконку Face ID справа в динамическом острове
+    islandIcon.image = sysIcon(@"faceid", 13.5, UIImageSymbolWeightSemibold);
+    islandIcon.tintColor = [UIColor whiteColor];
+    islandIcon.transform = CGAffineTransformMakeScale(0.5, 0.5);
+    islandIcon.alpha = 0.0;
+    
+    [UIView animateWithDuration:0.22 delay:0 usingSpringWithDamping:0.65 initialSpringVelocity:0.8 options:0 animations:^{
+        islandIcon.alpha = 1.0;
+        islandIcon.transform = CGAffineTransformIdentity;
+    } completion:nil];
+    
+    // Лёгкая пульсация сканирования внутри острова
+    CABasicAnimation *pulse = [CABasicAnimation animationWithKeyPath:@"transform.scale"];
+    pulse.fromValue = @0.94;
+    pulse.toValue = @1.12;
+    pulse.duration = 0.35;
+    pulse.autoreverses = YES;
+    pulse.repeatCount = 2;
+    [islandIcon.layer addAnimation:pulse forKey:@"scanPulse"];
+    
+    // 2. Размытие экрана и надпись «Face ID» по центру перед появлением цифр пароля
+    [faceBlurOverlay removeFromSuperview];
+    faceBlurOverlay = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
+    faceBlurOverlay.frame = hostView.bounds;
+    faceBlurOverlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    
+    UILabel *lbl = [[UILabel alloc] init];
+    lbl.text = @"Face ID";
+    lbl.textColor = [UIColor whiteColor];
+    lbl.font = [UIFont systemFontOfSize:21.0 weight:UIFontWeightSemibold];
+    lbl.translatesAutoresizingMaskIntoConstraints = NO;
+    [faceBlurOverlay.contentView addSubview:lbl];
+    
+    [NSLayoutConstraint activateConstraints:@[
+        [lbl.centerXAnchor constraintEqualToAnchor:faceBlurOverlay.contentView.centerXAnchor],
+        [lbl.centerYAnchor constraintEqualToAnchor:faceBlurOverlay.contentView.centerYAnchor constant:-35.0]
+    ]];
+    
+    [hostView addSubview:faceBlurOverlay];
+    
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.85 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [UIView animateWithDuration:0.22 animations:^{
+            faceBlurOverlay.alpha = 0.0;
+        } completion:^(BOOL finished) {
+            [faceBlurOverlay removeFromSuperview];
+        }];
+    });
 }
-%end
 
-// 4. Делаем прозрачным ТОЛЬКО красный фон, не скрывая контейнер с часами и батареей
-%hook UIView
-- (void)layoutSubviews {
+// Анимация успешной разблокировки: зелёная галочка в острове (как на 00:22)
+static void playSuccessUnlockAnimation(void) {
+    if (isUnlocked) return;
+    isUnlocked = YES;
+    
+    if (islandWin && islandIcon) {
+        [islandIcon.layer removeAllAnimations];
+        islandIcon.image = sysIcon(@"checkmark.circle.fill", 14.5, UIImageSymbolWeightBold);
+        islandIcon.tintColor = [UIColor systemGreenColor];
+        islandIcon.alpha = 1.0;
+        islandIcon.transform = CGAffineTransformMakeScale(0.6, 0.6);
+        
+        [UIView animateWithDuration:0.22 delay:0 usingSpringWithDamping:0.55 initialSpringVelocity:0.9 options:0 animations:^{
+            islandIcon.transform = CGAffineTransformMakeScale(1.18, 1.18);
+        } completion:^(BOOL f) {
+            [UIView animateWithDuration:0.28 delay:0.18 options:0 animations:^{
+                islandIcon.alpha = 0.0;
+                islandIcon.transform = CGAffineTransformMakeScale(0.4, 0.4);
+            } completion:^(BOOL f2) {
+                islandWin.hidden = YES;
+                islandIcon.transform = CGAffineTransformIdentity;
+            }];
+        }];
+    }
+}
+
+%hook SBFLockScreenDateView
+- (void)didMoveToWindow {
     %orig;
-    if (self.frame.origin.y <= 15.0 && self.frame.size.width >= 300.0 && self.frame.size.height > 10.0 && self.frame.size.height <= 46.0) {
-        if (self.backgroundColor) {
-            CGFloat r = 0, g = 0, b = 0, a = 0;
-            if ([self.backgroundColor getRed:&r green:&g blue:&b alpha:&a]) {
-                if (r > 0.65 && g < 0.4 && b < 0.4 && a > 0.1) {
-                    self.backgroundColor = [UIColor clearColor];
-                }
-            }
-        }
+    if (self.window) {
+        isUnlocked = NO;
+        ensureIslandOverlay(self.window.windowScene);
+        if (islandIcon) islandIcon.alpha = 0.0;
     }
 }
 %end
 
-// Скрываем только саму надпись rdar:, не скрывая superview с иконками
+%hook CSPasscodeViewController
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    if (!isUnlocked) triggerFaceIDScan(self.view);
+}
+%end
+
+%hook SBUIPasscodeLockViewWithKeypad
+- (void)didMoveToWindow {
+    %orig;
+    if (self.window && !isUnlocked) triggerFaceIDScan(self);
+}
+%end
+
 %hook UILabel
 - (void)setText:(NSString *)text {
+    if (text && [text containsString:@"Touch ID"] && [text containsString:@"код"]) {
+        text = [text stringByReplacingOccurrencesOfString:@"Touch ID" withString:@"Face ID"];
+    }
+    %orig(text);
+}
+%end
+
+%hook CSCoverSheetViewController
+- (void)viewWillDisappear:(BOOL)animated {
     %orig;
-    if (text && [text containsString:@"rdar:"]) {
-        self.hidden = YES;
-        self.alpha = 0.0;
-    }
+    playSuccessUnlockAnimation();
+}
+- (void)viewDidDisappear:(BOOL)animated {
+    %orig;
+    isUnlocked = YES;
+    if (islandWin) islandWin.hidden = YES;
 }
 %end
 
-// 5. Кнопки Фонарика и Камеры внизу экрана блокировки
-%hook CSQuickActionsViewController
-+ (BOOL)deviceSupportsButtons { return YES; }
-- (BOOL)hasFlashlight { return YES; }
-- (BOOL)hasCamera { return YES; }
-%end
-
-// 6. Нижний отступ клавиатуры и Home Bar в приложениях
-%hook UIRemoteKeyboardWindow
-- (UIEdgeInsets)safeAreaInsets {
-    UIEdgeInsets insets = %orig;
-    insets.bottom = 34.0;
-    return insets;
+%hook SBLockScreenManager
+- (void)_finishUIUnlockFromSource:(int)source withOptions:(id)options {
+    playSuccessUnlockAnimation();
+    %orig;
 }
-%end
-
-%hook UIWindow
-- (UIEdgeInsets)safeAreaInsets {
-    UIEdgeInsets insets = %orig;
-    if (insets.bottom < 20.0 && [UIScreen mainScreen].bounds.size.height == 667.0) {
-        insets.bottom = 20.0;
-    }
-    return insets;
+- (void)lockUIFromSource:(int)source withOptions:(id)options {
+    %orig;
+    isUnlocked = NO;
+    if (islandIcon) islandIcon.alpha = 0.0;
 }
-%end
-
-// 7. Скриншот кнопками Питание + Громкость вверх
-%hook SBLockHardwareButtonActions
-- (BOOL)disablesHomeButtonForScreenshot { return YES; }
 %end
