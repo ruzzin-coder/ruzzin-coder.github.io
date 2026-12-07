@@ -49,7 +49,7 @@ static void loadPrefs(void) {
 }
 %end
 
-// 2. Уведомления на экране блокировки наверху под часами (убираем съезд в самый низ экрана)
+// 2. Уведомления на экране блокировки наверху под часами
 %hook CSCombinedListViewController
 - (UIEdgeInsets)_listViewDefaultContentInsets {
     UIEdgeInsets insets = %orig;
@@ -60,28 +60,35 @@ static void loadPrefs(void) {
 }
 %end
 
-// 3. Шторка Пункта управления: открывается ТОЛЬКО из правого верхнего угла, снизу полностью заблокирована
+// 3. Полная блокировка нижнего жеста Пункта управления (типы 15, 16, 17 в SBSystemGestureManager)
+%hook SBSystemGestureManager
+- (BOOL)isGestureWithTypeAllowed:(unsigned long long)type {
+    if (tweakEnabled && (type == 15 || type == 16 || type == 17)) {
+        return NO;
+    }
+    return %orig;
+}
+%end
+
 %hook SBControlCenterController
 - (BOOL)_shouldShowControlCenterFromBottomEdge {
     return tweakEnabled ? NO : %orig;
 }
-- (BOOL)_shouldAllowControlCenterGesture {
-    return tweakEnabled ? YES : %orig;
+- (BOOL)allowGestureForContentBelow:(id)arg1 {
+    return tweakEnabled ? NO : %orig;
 }
 %end
 
+// 4. Открытие шторки Пункта управления ТОЛЬКО сверху справа (и отмена любого нижнего CC-жеста)
 %hook UIScreenEdgePanGestureRecognizer
 - (void)setState:(UIGestureRecognizerState)state {
     if (tweakEnabled && state == UIGestureRecognizerStateBegan) {
-        // Если тянут снизу вверх и это жест Пункта управления — отменяем его (остаётся только выход домой)
-        if (self.edges & UIRectEdgeBottom) {
-            NSString *delName = NSStringFromClass([self.delegate class]);
-            if (delName && [delName containsString:@"ControlCenter"]) {
-                %orig(UIGestureRecognizerStateCancelled);
-                return;
-            }
+        NSString *clsName = NSStringFromClass([self class]);
+        NSString *delName = self.delegate ? NSStringFromClass([self.delegate class]) : @"";
+        if ((self.edges & UIRectEdgeBottom) && ([clsName containsString:@"ControlCenter"] || [delName containsString:@"ControlCenter"])) {
+            %orig(UIGestureRecognizerStateCancelled);
+            return;
         }
-        // Если тянут сверху справа — открываем Пункт управления вместо Центра уведомлений
         if (self.edges & UIRectEdgeTop) {
             CGFloat w = [UIScreen mainScreen].bounds.size.width;
             CGPoint loc = [self locationInView:nil];
@@ -107,14 +114,14 @@ static void loadPrefs(void) {
 }
 %end
 
-// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 5. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasFlashlight { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasCamera { return tweakEnabled ? YES : %orig; }
 %end
 
-// 5. Скриншот кнопками Питание + Громкость вверх
+// 6. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return tweakEnabled ? YES : %orig; }
 %end
