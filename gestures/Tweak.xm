@@ -28,7 +28,7 @@
 }
 %end
 
-// 2. Классический статус-бар iPhone 7/8 (оператор слева, часы по центру, батарея справа, без полосы rdar)
+// 2. Классический статус-бар iPhone 7/8 (оператор слева, часы по центру, батарея справа)
 %hook _UIStatusBarVisualProvider_iOS
 + (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info {
     Class legacyClass = NSClassFromString(@"_UIStatusBarVisualProvider_LegacyPhone");
@@ -37,16 +37,28 @@
 }
 %end
 
-// 3. Возвращаем штатную геометрию рабочего стола и сетки иконок iPhone 7 / 8 (без отступов под чёлку)
+// 3. Точная сетка иконок и виджетов для 4.7" экрана iPhone 7 / 8 (screenType = 2)
 %hook SBHDefaultIconListLayoutProvider
 - (unsigned long long)screenType {
-    return 3; // 3 = экран 4.7" (iPhone 6 / 6s / 7 / 8 / SE 2 / SE 3)
+    return 2;
+}
+%end
+
+// Отключаем плавающий закруглённый Dock от iPhone X — возвращаем плоский Dock как на 1-м скриншоте
+%hook SBFloatingDockController
++ (BOOL)isFloatingDockSupported {
+    return NO;
 }
 %end
 
 %hook SBDockView
-+ (double)defaultHeight {
-    return 92.0; // Штатная высота Dock-панели iPhone 8
+- (void)layoutSubviews {
+    %orig;
+    for (UIView *sub in self.subviews) {
+        if (sub.layer.cornerRadius > 15.0) {
+            sub.layer.cornerRadius = 0.0;
+        }
+    }
 }
 %end
 
@@ -83,7 +95,7 @@
 - (BOOL)hasCamera { return YES; }
 %end
 
-// 6. Нижний отступ только для клавиатуры (не сжимает рабочий стол)
+// 6. Нижний отступ клавиатуры
 %hook UIRemoteKeyboardWindow
 - (UIEdgeInsets)safeAreaInsets {
     UIEdgeInsets insets = %orig;
