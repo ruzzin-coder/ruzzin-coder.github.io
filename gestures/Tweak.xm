@@ -21,24 +21,36 @@
 + (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info;
 @end
 
-// 1. Включаем навигацию без кнопки Home (жесты iPhone X + Пункт управления сверху справа)
+// 1. Включаем навигацию жестами iPhone X и Пункт управления из правого верхнего угла
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return 2;
 }
 %end
 
-// 2. Статус-бар в стиле iPad (часы слева, сеть и батарея справа — не вызывает rdar:45025538 на экранах без чёлки!)
+// 2. Классический статус-бар iPhone 7/8 (оператор слева, часы по центру, батарея справа, без полосы rdar)
 %hook _UIStatusBarVisualProvider_iOS
 + (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info {
-    Class padClass = NSClassFromString(@"_UIStatusBarVisualProvider_Pad_ForcedNoRegion");
-    if (!padClass) padClass = NSClassFromString(@"_UIStatusBarVisualProvider_Pad");
-    if (padClass) return padClass;
+    Class legacyClass = NSClassFromString(@"_UIStatusBarVisualProvider_LegacyPhone");
+    if (legacyClass) return legacyClass;
     return %orig;
 }
 %end
 
-// 3. Мгновенные жесты HomeGesture1315 без задержки срабатывания
+// 3. Возвращаем штатную геометрию рабочего стола и сетки иконок iPhone 7 / 8 (без отступов под чёлку)
+%hook SBHDefaultIconListLayoutProvider
+- (unsigned long long)screenType {
+    return 3; // 3 = экран 4.7" (iPhone 6 / 6s / 7 / 8 / SE 2 / SE 3)
+}
+%end
+
+%hook SBDockView
++ (double)defaultHeight {
+    return 92.0; // Штатная высота Dock-панели iPhone 8
+}
+%end
+
+// 4. Мгновенные жесты без задержки
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return YES; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(YES); }
@@ -64,14 +76,14 @@
 }
 %end
 
-// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 5. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return YES; }
 - (BOOL)hasFlashlight { return YES; }
 - (BOOL)hasCamera { return YES; }
 %end
 
-// 5. Нижний отступ клавиатуры и полоски Home Bar в приложениях
+// 6. Нижний отступ только для клавиатуры (не сжимает рабочий стол)
 %hook UIRemoteKeyboardWindow
 - (UIEdgeInsets)safeAreaInsets {
     UIEdgeInsets insets = %orig;
@@ -80,17 +92,7 @@
 }
 %end
 
-%hook UIWindow
-- (UIEdgeInsets)safeAreaInsets {
-    UIEdgeInsets insets = %orig;
-    if (insets.bottom < 20.0 && [UIScreen mainScreen].bounds.size.height == 667.0) {
-        insets.bottom = 20.0;
-    }
-    return insets;
-}
-%end
-
-// 6. Скриншот кнопками Питание + Громкость вверх (как в HomeGesture1315)
+// 7. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return YES; }
 %end
