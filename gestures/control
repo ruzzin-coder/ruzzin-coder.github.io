@@ -1,8 +1,8 @@
 Package: com.ruzzincoder.simplegesturesx
 Name: SimpleGesturesX
-Version: 1.0.9
+Version: 1.1.0
 Architecture: iphoneos-arm64
-Description: Мгновенные жесты iPhone  для iPhone 7 / 8
+Description: Жесты как в HomeGesture1315 (мгновенные свайпы, статус-бар с часами и батареей без полосы rdar, кнопки фонарика и камеры) для iPhone 7 / 8
 Maintainer: ruzzin-coder
 Author: ruzzin-coder
 Section: Tweaks
