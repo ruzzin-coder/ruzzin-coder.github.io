@@ -27,7 +27,7 @@ static void loadPrefs(void) {
     tweakEnabled = (prefs && prefs[@"enabled"] != nil) ? [prefs[@"enabled"] boolValue] : YES;
 }
 
-// 1. Мгновенные жесты iPhone X без задержки и БЕЗ сдвига уведомлений (не трогаем medusaCapabilities!)
+// 1. Мгновенные жесты iPhone X без задержки
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return tweakEnabled ? YES : %orig; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
@@ -49,7 +49,18 @@ static void loadPrefs(void) {
 }
 %end
 
-// 2. Пункт управления из правого верхнего угла + блокировка выезда снизу (без Safe Mode на iOS 15 и 16)
+// 2. Уведомления на экране блокировки наверху под часами (убираем съезд в самый низ экрана)
+%hook CSCombinedListViewController
+- (UIEdgeInsets)_listViewDefaultContentInsets {
+    UIEdgeInsets insets = %orig;
+    if (tweakEnabled && insets.top > 240.0) {
+        insets.top = 185.0;
+    }
+    return insets;
+}
+%end
+
+// 3. Шторка Пункта управления: открывается ТОЛЬКО из правого верхнего угла, снизу полностью заблокирована
 %hook SBControlCenterController
 - (BOOL)_shouldShowControlCenterFromBottomEdge {
     return tweakEnabled ? NO : %orig;
@@ -59,41 +70,51 @@ static void loadPrefs(void) {
 }
 %end
 
-// Перехватываем верхний свайп в SpringBoard: если тянут справа сверху — открываем Пункт управления вместо шторки уведомлений
 %hook UIScreenEdgePanGestureRecognizer
 - (void)setState:(UIGestureRecognizerState)state {
-    if (tweakEnabled && state == UIGestureRecognizerStateBegan && (self.edges & UIRectEdgeTop)) {
-        CGFloat w = [UIScreen mainScreen].bounds.size.width;
-        CGPoint loc = [self locationInView:nil];
-        if (loc.x > w - 115.0) {
-            if (CACurrentMediaTime() - lastCCTime > 0.5) {
-                lastCCTime = CACurrentMediaTime();
-                Class ccClass = NSClassFromString(@"SBControlCenterController");
-                if (ccClass && [ccClass respondsToSelector:@selector(sharedInstance)]) {
-                    SBControlCenterController *cc = [ccClass sharedInstance];
-                    if (cc && [cc respondsToSelector:@selector(presentAnimated:)]) {
-                        dispatch_async(dispatch_get_main_queue(), ^{
-                            [cc presentAnimated:YES];
-                        });
+    if (tweakEnabled && state == UIGestureRecognizerStateBegan) {
+        // Если тянут снизу вверх и это жест Пункта управления — отменяем его (остаётся только выход домой)
+        if (self.edges & UIRectEdgeBottom) {
+            NSString *delName = NSStringFromClass([self.delegate class]);
+            if (delName && [delName containsString:@"ControlCenter"]) {
+                %orig(UIGestureRecognizerStateCancelled);
+                return;
+            }
+        }
+        // Если тянут сверху справа — открываем Пункт управления вместо Центра уведомлений
+        if (self.edges & UIRectEdgeTop) {
+            CGFloat w = [UIScreen mainScreen].bounds.size.width;
+            CGPoint loc = [self locationInView:nil];
+            if (loc.x > w - 115.0) {
+                if (CACurrentMediaTime() - lastCCTime > 0.5) {
+                    lastCCTime = CACurrentMediaTime();
+                    Class ccClass = NSClassFromString(@"SBControlCenterController");
+                    if (ccClass && [ccClass respondsToSelector:@selector(sharedInstance)]) {
+                        SBControlCenterController *cc = [ccClass sharedInstance];
+                        if (cc && [cc respondsToSelector:@selector(presentAnimated:)]) {
+                            dispatch_async(dispatch_get_main_queue(), ^{
+                                [cc presentAnimated:YES];
+                            });
+                        }
                     }
                 }
+                %orig(UIGestureRecognizerStateCancelled);
+                return;
             }
-            %orig(UIGestureRecognizerStateCancelled);
-            return;
         }
     }
     %orig;
 }
 %end
 
-// 3. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasFlashlight { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasCamera { return tweakEnabled ? YES : %orig; }
 %end
 
-// 4. Скриншот кнопками Питание + Громкость вверх
+// 5. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return tweakEnabled ? YES : %orig; }
 %end
