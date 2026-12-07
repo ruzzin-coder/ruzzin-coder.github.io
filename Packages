@@ -10,7 +10,7 @@ MD5sum: df83cd110f2bcd00fbb141a4d3aeb132
 SHA1: f79dab322a2f4940359220e03ebee7d0f77a2411
 SHA256: 79dfcebc2e2c6d916c213450226cf48d9d3acb8a5c9b886cfb771544cfc01397
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Жесты  для iPhone 7 / 8
 Author: ruzzin-coder
 Icon: https://github.io
@@ -28,7 +28,7 @@ MD5sum: f555b2c37ef525f2b522bd7513f7a056
 SHA1: d01ccc9ca54ba038c65ca656b36462fc9b7a168b
 SHA256: d8de220a73bd56fce1fe211278a6d674183e4df3e7394eab970d7ba0c5d7d67a
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
 Changelog: https://github.io
