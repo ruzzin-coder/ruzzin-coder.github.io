@@ -27,6 +27,9 @@
 @interface SBDockView : UIView
 @end
 
+@interface SBHSearchPillView : UIView
+@end
+
 // 1. Включаем навигацию жестами iPhone X и Пункт управления из правого верхнего угла
 %hook BSPlatform
 - (NSInteger)homeButtonType {
@@ -57,7 +60,7 @@
 }
 %end
 
-// 4. Возвращаем уведомления на экране блокировки на штатное место под часами (а не у самого низа)
+// 4. Возвращаем уведомления на экране блокировки на штатное место под часами
 %hook CSCombinedListViewController
 - (UIEdgeInsets)_listViewDefaultContentInsets {
     UIEdgeInsets insets = %orig;
@@ -66,7 +69,7 @@
 }
 %end
 
-// 5. Убираем пилюлю «Поиск» на рабочем столе — возвращаем обычные точки страниц как на iPhone 8
+// 5. Убираем пилюлю «Поиск» на рабочем столе — возвращаем обычные точки страниц
 %hook SBRootFolderView
 - (BOOL)isSearchPillEnabled {
     return NO;
@@ -105,7 +108,7 @@
 }
 %end
 
-// 7. Мгновенные жесты без задержки (обнуляем все таймеры ожидания свайпа)
+// 7. Мгновенные жесты без задержки
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return YES; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(YES); }
