@@ -21,7 +21,10 @@
 + (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info;
 @end
 
-// 1. Включаем навигацию жестами iPhone X и Пункт управления из правого верхнего угла
+@interface SBDockView : UIView
+@end
+
+// 1. Навигация жестами iPhone X и Пункт управления из правого верхнего угла
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return 2;
@@ -44,13 +47,7 @@
 }
 %end
 
-// Отключаем плавающий закруглённый Dock от iPhone X — возвращаем плоский Dock как на 1-м скриншоте
-%hook SBFloatingDockController
-+ (BOOL)isFloatingDockSupported {
-    return NO;
-}
-%end
-
+// Плоский Dock без закруглённых отступов от iPhone X
 %hook SBDockView
 - (void)layoutSubviews {
     %orig;
