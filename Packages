@@ -10,7 +10,7 @@ MD5sum: f2ae2730f4577bf378a595034883e2c1
 SHA1: c8a1f35eedd5d4814d8e78c18952ee2b53edfff7
 SHA256: fe4b2af0943aa5c94754c4eb2adeef7f753a63ffb7b00f42eb8e43b58ef2cd27
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Жесты как в HomeGesture1315 (мгновенные свайпы, статус-бар с часами и батареей без полосы rdar, кнопки фонарика и камеры) для iPhone 7 / 8
 Author: ruzzin-coder
 Icon: https://github.io
@@ -28,7 +28,7 @@ MD5sum: 6b0cb697d9322979e10a6de61d72f887
 SHA1: 2c53b917c675f94572753d4c9904f0540749e2c6
 SHA256: 99b3ee31a8f7bc2b8b59cd376e6d030156ab5f28d6c5daf34087a93533ec0995
 Section: Tweaks
-Icon: https://github.io
+Icon: https://github.io: https://github.io: https://github.io
 Description: Замок разблокировки поверх динамического острова VisibleIsland и экран сканирования Face ID для iPhone 7 / 8
 Author: ruzzin-coder
 Changelog: https://github.io
