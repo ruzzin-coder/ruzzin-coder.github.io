@@ -13,6 +13,11 @@
 + (BOOL)deviceSupportsButtons;
 @end
 
+@interface SBControlCenterController : NSObject
++ (instancetype)sharedInstance;
+- (void)presentAnimated:(BOOL)animated;
+@end
+
 static BOOL tweakEnabled = YES;
 
 static void loadPrefs(void) {
@@ -21,7 +26,7 @@ static void loadPrefs(void) {
     tweakEnabled = (prefs && prefs[@"enabled"] != nil) ? [prefs[@"enabled"] boolValue] : YES;
 }
 
-// 1. Включаем нативные жесты iPhone X без задержки и без сдвига часов/уведомлений
+// 1. Мгновенные жесты iPhone X без задержки
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return tweakEnabled ? YES : %orig; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
@@ -41,19 +46,14 @@ static void loadPrefs(void) {
 - (long long)medusaCapabilities { return tweakEnabled ? 2 : %orig; }
 %end
 
-// 2. Перенос Пункта управления в правый верхний угол (как в HomeGesture1315 на iOS 15/16)
+// 2. Пункт управления из правого верхнего угла + блокировка нижнего вызова
 %hook SBControlCenterController
-- (BOOL)_shouldAllowControlCenterGesture {
-    return tweakEnabled ? YES : %orig;
-}
-- (unsigned long long)presentingEdge {
-    return tweakEnabled ? 1 : %orig; // 1 = Top (правый верхний угол), 4 = Bottom (снизу)
-}
+- (BOOL)_shouldShowControlCenterFromBottomEdge { return tweakEnabled ? NO : %orig; }
+- (BOOL)_shouldAllowControlCenterGesture { return tweakEnabled ? YES : %orig; }
 %end
 
 %hook SBSystemGestureManager
 - (BOOL)isGestureWithTypeAllowed:(unsigned long long)type {
-    // Блокируем нижний жест вызова Пункта управления (тип 15/16), оставляя свайп домой
     if (tweakEnabled && (type == 15 || type == 16)) {
         return NO;
     }
@@ -61,13 +61,22 @@ static void loadPrefs(void) {
 }
 %end
 
-// 3. Разблокировка свайпом снизу вверх на экране блокировки без сдвига часов
-%hook CSCoverSheetViewController
-- (BOOL)_hasHomeButton { return tweakEnabled ? NO : %orig; }
-%end
-
-%hook SBDashBoardViewController
-- (BOOL)_hasHomeButton { return tweakEnabled ? NO : %orig; }
+// Надёжный перехват свайпа вниз в правом верхнем углу для открытия Пункта управления
+%hook UIWindow
+- (void)sendEvent:(UIEvent *)event {
+    %orig;
+    if (!tweakEnabled || event.type != UIEventTypeTouches) return;
+    UITouch *touch = [[event allTouches] anyObject];
+    if (touch.phase == UITouchPhaseMoved) {
+        CGPoint start = [touch previousLocationInView:self];
+        CGPoint curr = [touch locationInView:self];
+        CGFloat w = [UIScreen mainScreen].bounds.size.width;
+        if (start.x > w - 95.0 && start.y < 38.0 && (curr.y - start.y) > 12.0) {
+            SBControlCenterController *cc = [%c(SBControlCenterController) sharedInstance];
+            if (cc) [cc presentAnimated:YES];
+        }
+    }
+}
 %end
 
 %hook UIViewController
@@ -76,14 +85,14 @@ static void loadPrefs(void) {
 }
 %end
 
-// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 3. Кнопки Фонарика и Камеры внизу экрана блокировки (уведомления остаются наверху под часами!)
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasFlashlight { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasCamera { return tweakEnabled ? YES : %orig; }
 %end
 
-// 5. Скриншот кнопками Питание + Громкость вверх
+// 4. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return tweakEnabled ? YES : %orig; }
 %end
