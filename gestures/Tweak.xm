@@ -21,23 +21,24 @@
 + (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info;
 @end
 
-// 1. Навигация жестами без кнопки Home и Пункт управления сверху справа
+// 1. Включаем навигацию без кнопки Home (жесты iPhone X + Пункт управления сверху справа)
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return 2;
 }
 %end
 
-// 2. Возвращаем часы слева, сеть, Wi-Fi и батарею справа (статус-бар iPhone X)
+// 2. Статус-бар в стиле iPad (часы слева, сеть и батарея справа — не вызывает rdar:45025538 на экранах без чёлки!)
 %hook _UIStatusBarVisualProvider_iOS
 + (Class)visualProviderSubclassForScreen:(id)screen visualProviderInfo:(id)info {
-    Class splitClass = NSClassFromString(@"_UIStatusBarVisualProvider_Split58");
-    if (splitClass) return splitClass;
+    Class padClass = NSClassFromString(@"_UIStatusBarVisualProvider_Pad_ForcedNoRegion");
+    if (!padClass) padClass = NSClassFromString(@"_UIStatusBarVisualProvider_Pad");
+    if (padClass) return padClass;
     return %orig;
 }
 %end
 
-// 3. Мгновенные жесты без задержки
+// 3. Мгновенные жесты HomeGesture1315 без задержки срабатывания
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return YES; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(YES); }
@@ -63,42 +64,14 @@
 }
 %end
 
-// 4. Удаляем красную подложку и текст rdar:45025538, не трогая часы и батарею
-%hook UIView
-- (void)layoutSubviews {
-    %orig;
-    if (self.frame.origin.y <= 15.0 && self.frame.size.width >= 300.0 && self.frame.size.height > 10.0 && self.frame.size.height <= 46.0) {
-        if (self.backgroundColor) {
-            CGFloat r = 0, g = 0, b = 0, a = 0;
-            if ([self.backgroundColor getRed:&r green:&g blue:&b alpha:&a]) {
-                if (r > 0.65 && g < 0.4 && b < 0.4 && a > 0.1) {
-                    self.backgroundColor = [UIColor clearColor];
-                    self.hidden = YES;
-                }
-            }
-        }
-    }
-}
-%end
-
-%hook UILabel
-- (void)setText:(NSString *)text {
-    %orig;
-    if (text && [text containsString:@"rdar:"]) {
-        self.hidden = YES;
-        if (self.superview) self.superview.hidden = YES;
-    }
-}
-%end
-
-// 5. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 4. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return YES; }
 - (BOOL)hasFlashlight { return YES; }
 - (BOOL)hasCamera { return YES; }
 %end
 
-// 6. Нижний отступ клавиатуры и Home Bar в приложениях
+// 5. Нижний отступ клавиатуры и полоски Home Bar в приложениях
 %hook UIRemoteKeyboardWindow
 - (UIEdgeInsets)safeAreaInsets {
     UIEdgeInsets insets = %orig;
@@ -117,7 +90,7 @@
 }
 %end
 
-// 7. Скриншот кнопками Питание + Громкость вверх
+// 6. Скриншот кнопками Питание + Громкость вверх (как в HomeGesture1315)
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return YES; }
 %end
