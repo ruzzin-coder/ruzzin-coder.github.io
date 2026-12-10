@@ -9,6 +9,9 @@
 - (void)setEnabled:(BOOL)enabled;
 @end
 
+@interface MTLumaDodgePillView : UIView
+@end
+
 @interface CSQuickActionsViewController : UIViewController
 + (BOOL)deviceSupportsButtons;
 @end
