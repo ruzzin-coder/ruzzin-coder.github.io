@@ -1,85 +1,104 @@
 #import <UIKit/UIKit.h>
 
 @interface SBHomeGestureSettings : NSObject
+- (BOOL)isHomeGestureEnabled;
 - (void)setHomeGestureEnabled:(BOOL)enabled;
+- (double)edgeDistanceToIgnoreForHomeGesture;
 - (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist;
+- (BOOL)preventMultipleEdgesAfterAppLaunch;
+- (double)homeGestureSwipeDelay;
+- (double)minimumYDistanceForHomeOrAppSwitcher;
 @end
 
 @interface SBFHomeGrabberSettings : NSObject
+- (BOOL)isEnabled;
 - (void)setEnabled:(BOOL)enabled;
 @end
 
-@interface MTLumaDodgePillView : UIView
+@interface CSCombinedListViewController : UIViewController
+- (UIEdgeInsets)_listViewDefaultContentInsets;
 @end
 
-@interface CSQuickActionsViewController : UIViewController
-+ (BOOL)deviceSupportsButtons;
+@interface BSPlatform : NSObject
+- (NSInteger)homeButtonType;
 @end
 
 @interface SBControlCenterController : NSObject
 + (instancetype)sharedInstance;
+- (BOOL)_shouldShowControlCenterFromBottomEdge;
+- (BOOL)_canShowControlCenterFromBottomEdge;
+- (BOOL)allowGestureForContentBelow:(id)arg1;
+- (unsigned long long)presentingEdge;
 - (void)presentAnimated:(BOOL)animated;
 @end
 
+@interface CSQuickActionsViewController : UIViewController
++ (BOOL)deviceSupportsButtons;
+- (BOOL)hasFlashlight;
+- (BOOL)hasCamera;
+@end
+
+@interface SBLockHardwareButtonActions : NSObject
+- (BOOL)disablesHomeButtonForScreenshot;
+@end
+
 static BOOL tweakEnabled = YES;
+static NSString *const kPrefsPathRootless = @"/var/jb/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist";
+static NSString *const kPrefsPathLegacy = @"/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist";
+static CFStringRef const kReloadNotification = CFSTR("com.ruzzincoder.simplegesturesx/ReloadPrefs");
 
 static void loadPrefs(void) {
-    NSString *path = @"/var/jb/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist";
-    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:path];
-    tweakEnabled = (prefs && prefs[@"enabled"] != nil) ? [prefs[@"enabled"] boolValue] : YES;
+    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:kPrefsPathRootless];
+    if (!prefs) {
+        prefs = [NSDictionary dictionaryWithContentsOfFile:kPrefsPathLegacy];
+    }
+    id enabledValue = prefs[@"enabled"];
+    tweakEnabled = enabledValue ? [enabledValue boolValue] : YES;
 }
 
-// 1. Мгновенные жесты iPhone X без задержки
+// 1. Жесты iPhone X без задержки
 %hook SBHomeGestureSettings
-- (BOOL)isHomeGestureEnabled { return tweakEnabled ? YES : %orig; }
-- (void)setHomeGestureEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
-- (double)edgeDistanceToIgnoreForHomeGesture { return tweakEnabled ? 0.0 : %orig; }
-- (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist { %orig(tweakEnabled ? 0.0 : dist); }
-- (BOOL)preventMultipleEdgesAfterAppLaunch { return tweakEnabled ? NO : %orig; }
-- (double)homeGestureSwipeDelay { return tweakEnabled ? 0.0 : %orig; }
-- (double)minimumYDistanceForHomeOrAppSwitcher { return tweakEnabled ? 5.0 : %orig; }
+- (BOOL)isHomeGestureEnabled {
+    return tweakEnabled ? YES : %orig;
+}
+
+- (void)setHomeGestureEnabled:(BOOL)enabled {
+    %orig(tweakEnabled ? YES : enabled);
+}
+
+- (double)edgeDistanceToIgnoreForHomeGesture {
+    return tweakEnabled ? 0.0 : %orig;
+}
+
+- (void)setEdgeDistanceToIgnoreForHomeGesture:(double)dist {
+    %orig(tweakEnabled ? 0.0 : dist);
+}
+
+- (BOOL)preventMultipleEdgesAfterAppLaunch {
+    return tweakEnabled ? NO : %orig;
+}
+
+- (double)homeGestureSwipeDelay {
+    return tweakEnabled ? 0.0 : %orig;
+}
+
+- (double)minimumYDistanceForHomeOrAppSwitcher {
+    return tweakEnabled ? 5.0 : %orig;
+}
 %end
 
-// 2. Скрытие полоски (Home Bar) без возврата nil из init
+// 2. Отключение Home Grabber через настройки
 %hook SBFHomeGrabberSettings
-- (BOOL)isEnabled { return tweakEnabled ? NO : %orig; }
-- (void)setEnabled:(BOOL)enabled { %orig(tweakEnabled ? NO : enabled); }
-%end
+- (BOOL)isEnabled {
+    return tweakEnabled ? NO : %orig;
+}
 
-%hook MTLumaDodgePillView
-- (instancetype)initWithFrame:(CGRect)frame {
-    self = %orig;
-    if (self && tweakEnabled) {
-        self.hidden = YES;
-        self.alpha = 0.0;
-    }
-    return self;
-}
-- (instancetype)initWithFrame:(CGRect)frame settings:(id)settings {
-    self = %orig;
-    if (self && tweakEnabled) {
-        self.hidden = YES;
-        self.alpha = 0.0;
-    }
-    return self;
-}
-- (instancetype)initWithFrame:(CGRect)frame settings:(id)settings graphicsQuality:(long long)quality {
-    self = %orig;
-    if (self && tweakEnabled) {
-        self.hidden = YES;
-        self.alpha = 0.0;
-    }
-    return self;
-}
-- (void)setHidden:(BOOL)hidden {
-    %orig(tweakEnabled ? YES : hidden);
-}
-- (void)setAlpha:(CGFloat)alpha {
-    %orig(tweakEnabled ? 0.0 : alpha);
+- (void)setEnabled:(BOOL)enabled {
+    %orig(tweakEnabled ? NO : enabled);
 }
 %end
 
-// 3. Уведомления на экране блокировки наверху под часами
+// 3. Уведомления на экране блокировки под часами
 %hook CSCombinedListViewController
 - (UIEdgeInsets)_listViewDefaultContentInsets {
     UIEdgeInsets insets = %orig;
@@ -90,14 +109,14 @@ static void loadPrefs(void) {
 }
 %end
 
-// 4. Режим экрана без кнопки Home (переносит шторку в верхний правый угол)
+// 4. Режим экрана без кнопки Home
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return tweakEnabled ? 2 : %orig;
 }
 %end
 
-// 5. Блокировка открытия Пункта управления снизу и вызов сверху справа
+// 5. Открытие Пункта управления сверху справа вместо снизу
 %hook SBControlCenterController
 - (BOOL)_shouldShowControlCenterFromBottomEdge {
     return tweakEnabled ? NO : %orig;
@@ -116,20 +135,45 @@ static void loadPrefs(void) {
 }
 %end
 
-// 6. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 6. Кнопки фонарика и камеры на экране блокировки
 %hook CSQuickActionsViewController
-+ (BOOL)deviceSupportsButtons { return tweakEnabled ? YES : %orig; }
-- (BOOL)hasFlashlight { return tweakEnabled ? YES : %orig; }
-- (BOOL)hasCamera { return tweakEnabled ? YES : %orig; }
++ (BOOL)deviceSupportsButtons {
+    return tweakEnabled ? YES : %orig;
+}
+
+- (BOOL)hasFlashlight {
+    return tweakEnabled ? YES : %orig;
+}
+
+- (BOOL)hasCamera {
+    return tweakEnabled ? YES : %orig;
+}
 %end
 
 // 7. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
-- (BOOL)disablesHomeButtonForScreenshot { return tweakEnabled ? YES : %orig; }
+- (BOOL)disablesHomeButtonForScreenshot {
+    return tweakEnabled ? YES : %orig;
+}
 %end
+
+static void prefsReloadCallback(CFNotificationCenterRef center,
+                              void *observer,
+                              CFStringRef name,
+                              const void *object,
+                              CFDictionaryRef userInfo) {
+    loadPrefs();
+}
 
 %ctor {
     loadPrefs();
-    CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, (CFNotificationCallback)loadPrefs, CFSTR("com.ruzzincoder.simplegesturesx/ReloadPrefs"), NULL, CFNotificationSuspensionBehaviorCoalesce);
+    CFNotificationCenterAddObserver(
+        CFNotificationCenterGetDarwinNotifyCenter(),
+        NULL,
+        prefsReloadCallback,
+        kReloadNotification,
+        NULL,
+        CFNotificationSuspensionBehaviorCoalesce
+    );
     %init;
 }
