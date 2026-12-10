@@ -52,16 +52,8 @@ static void loadPrefs(void) {
     tweakEnabled = enabledValue ? [enabledValue boolValue] : YES;
 }
 
-// 1. Жесты iPhone X без задержки
+// 1. Ускорение свайпов без принудительного переключения режима Home-кнопки
 %hook SBHomeGestureSettings
-- (BOOL)isHomeGestureEnabled {
-    return tweakEnabled ? YES : %orig;
-}
-
-- (void)setHomeGestureEnabled:(BOOL)enabled {
-    %orig(tweakEnabled ? YES : enabled);
-}
-
 - (double)edgeDistanceToIgnoreForHomeGesture {
     return tweakEnabled ? 0.0 : %orig;
 }
@@ -72,10 +64,6 @@ static void loadPrefs(void) {
 
 - (BOOL)preventMultipleEdgesAfterAppLaunch {
     return tweakEnabled ? NO : %orig;
-}
-
-- (double)homeGestureSwipeDelay {
-    return tweakEnabled ? 0.0 : %orig;
 }
 
 - (double)minimumYDistanceForHomeOrAppSwitcher {
