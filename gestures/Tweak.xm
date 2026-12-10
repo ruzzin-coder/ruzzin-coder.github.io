@@ -21,14 +21,12 @@
 static BOOL tweakEnabled = YES;
 
 static void loadPrefs(void) {
-    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/jb/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
-    if (!prefs) {
-        prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
-    }
+    NSString *path = @"/var/jb/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist";
+    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:path];
     tweakEnabled = (prefs && prefs[@"enabled"] != nil) ? [prefs[@"enabled"] boolValue] : YES;
 }
 
-// 1. Мгновенные жесты iPhone X без задержки (без глобального хука UIViewController)
+// 1. Мгновенные жесты iPhone X без задержки
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return tweakEnabled ? YES : %orig; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
@@ -39,21 +37,42 @@ static void loadPrefs(void) {
 - (double)minimumYDistanceForHomeOrAppSwitcher { return tweakEnabled ? 5.0 : %orig; }
 %end
 
-// 2. Полный запрет создания самой полоски (Home Bar) в памяти
+// 2. Скрытие полоски (Home Bar) без возврата nil из init
 %hook SBFHomeGrabberSettings
 - (BOOL)isEnabled { return tweakEnabled ? NO : %orig; }
 - (void)setEnabled:(BOOL)enabled { %orig(tweakEnabled ? NO : enabled); }
 %end
 
 %hook MTLumaDodgePillView
-- (id)initWithFrame:(CGRect)frame {
-    return tweakEnabled ? nil : %orig;
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = %orig;
+    if (self && tweakEnabled) {
+        self.hidden = YES;
+        self.alpha = 0.0;
+    }
+    return self;
 }
-- (id)initWithFrame:(CGRect)frame settings:(id)settings {
-    return tweakEnabled ? nil : %orig;
+- (instancetype)initWithFrame:(CGRect)frame settings:(id)settings {
+    self = %orig;
+    if (self && tweakEnabled) {
+        self.hidden = YES;
+        self.alpha = 0.0;
+    }
+    return self;
 }
-- (id)initWithFrame:(CGRect)frame settings:(id)settings graphicsQuality:(long long)quality {
-    return tweakEnabled ? nil : %orig;
+- (instancetype)initWithFrame:(CGRect)frame settings:(id)settings graphicsQuality:(long long)quality {
+    self = %orig;
+    if (self && tweakEnabled) {
+        self.hidden = YES;
+        self.alpha = 0.0;
+    }
+    return self;
+}
+- (void)setHidden:(BOOL)hidden {
+    %orig(tweakEnabled ? YES : hidden);
+}
+- (void)setAlpha:(CGFloat)alpha {
+    %orig(tweakEnabled ? 0.0 : alpha);
 }
 %end
 
@@ -91,15 +110,6 @@ static void loadPrefs(void) {
 
 - (unsigned long long)presentingEdge {
     return tweakEnabled ? UIRectEdgeTop : %orig;
-}
-%end
-
-%hook SBSystemGestureManager
-- (BOOL)isGestureWithTypeAllowed:(unsigned long long)type {
-    if (tweakEnabled && (type >= 14 && type <= 18)) {
-        return NO;
-    }
-    return %orig;
 }
 %end
 
