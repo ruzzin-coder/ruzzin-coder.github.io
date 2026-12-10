@@ -9,15 +9,6 @@
 - (void)setEnabled:(BOOL)enabled;
 @end
 
-@interface SBFHomeGrabberView : UIView
-@end
-
-@interface MTLumaDodgePillView : UIView
-@end
-
-@interface UIHomeAffordanceView : UIView
-@end
-
 @interface CSQuickActionsViewController : UIViewController
 + (BOOL)deviceSupportsButtons;
 @end
@@ -52,51 +43,21 @@ static void loadPrefs(void) {
 }
 %end
 
-// 2. Жесткое удаление нижней полоски (Home Bar) во всех процессах
+// 2. Полный запрет создания самой полоски (Home Bar) в памяти
 %hook SBFHomeGrabberSettings
 - (BOOL)isEnabled { return tweakEnabled ? NO : %orig; }
 - (void)setEnabled:(BOOL)enabled { %orig(tweakEnabled ? NO : enabled); }
 %end
 
-%hook SBFHomeGrabberView
-- (void)didMoveToSuperview {
-    %orig;
-    if (tweakEnabled) {
-        self.frame = CGRectZero;
-        self.hidden = YES;
-        [self removeFromSuperview];
-    }
-}
-- (void)setFrame:(CGRect)frame {
-    %orig(tweakEnabled ? CGRectZero : frame);
-}
-%end
-
 %hook MTLumaDodgePillView
-- (void)didMoveToSuperview {
-    %orig;
-    if (tweakEnabled) {
-        self.frame = CGRectZero;
-        self.hidden = YES;
-        [self removeFromSuperview];
-    }
+- (id)initWithFrame:(CGRect)frame {
+    return tweakEnabled ? nil : %orig;
 }
-- (void)setFrame:(CGRect)frame {
-    %orig(tweakEnabled ? CGRectZero : frame);
+- (id)initWithFrame:(CGRect)frame settings:(id)settings {
+    return tweakEnabled ? nil : %orig;
 }
-%end
-
-%hook UIHomeAffordanceView
-- (void)didMoveToSuperview {
-    %orig;
-    if (tweakEnabled) {
-        self.frame = CGRectZero;
-        self.hidden = YES;
-        [self removeFromSuperview];
-    }
-}
-- (void)setFrame:(CGRect)frame {
-    %orig(tweakEnabled ? CGRectZero : frame);
+- (id)initWithFrame:(CGRect)frame settings:(id)settings graphicsQuality:(long long)quality {
+    return tweakEnabled ? nil : %orig;
 }
 %end
 
