@@ -9,6 +9,9 @@
 - (void)setEnabled:(BOOL)enabled;
 @end
 
+@interface SBFHomeGrabberView : UIView
+@end
+
 @interface CSQuickActionsViewController : UIViewController
 + (BOOL)deviceSupportsButtons;
 @end
@@ -37,9 +40,20 @@ static void loadPrefs(void) {
 - (double)minimumYDistanceForHomeOrAppSwitcher { return tweakEnabled ? 5.0 : %orig; }
 %end
 
+// Скрываем саму нижнюю полоску (Home Bar), оставляя жесты рабочими
 %hook SBFHomeGrabberSettings
-- (BOOL)isEnabled { return tweakEnabled ? YES : %orig; }
-- (void)setEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
+- (BOOL)isEnabled { return tweakEnabled ? NO : %orig; }
+- (void)setEnabled:(BOOL)enabled { %orig(tweakEnabled ? NO : enabled); }
+%end
+
+%hook SBFHomeGrabberView
+- (void)layoutSubviews {
+    %orig;
+    if (tweakEnabled) {
+        self.hidden = YES;
+        self.alpha = 0.0;
+    }
+}
 %end
 
 %hook UIViewController
@@ -59,7 +73,7 @@ static void loadPrefs(void) {
 }
 %end
 
-// 3. Сообщаем системе, что устройство использует современный тип экрана (без кнопки Home)
+// 3. Сообщаем системе, что устройство использует современный тип экрана (для шторки сверху справа)
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return tweakEnabled ? 2 : %orig;
