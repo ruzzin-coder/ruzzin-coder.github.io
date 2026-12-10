@@ -1,6 +1,6 @@
 Package: com.ruzzincoder.simplegesturesx
 Name: SimpleGesturesX
-Version: 1.3.6
+Version: 1.3.7
 Architecture: iphoneos-arm64
 Description: Мгновенные жесты без задержки, жёсткая блокировка шторки снизу (только сверху справа) и уведомления под часами для iPhone 7/8
 Maintainer: ruzzin-coder
