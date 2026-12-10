@@ -12,6 +12,15 @@
 @interface SBFHomeGrabberView : UIView
 @end
 
+@interface MTLumaDodgePillView : UIView
+@end
+
+@interface MTLumaDodgePillSettings : NSObject
+- (void)setHeight:(double)height;
+- (void)setMinWidth:(double)width;
+- (void)setMaxWidth:(double)width;
+@end
+
 @interface CSQuickActionsViewController : UIViewController
 + (BOOL)deviceSupportsButtons;
 @end
@@ -40,7 +49,13 @@ static void loadPrefs(void) {
 - (double)minimumYDistanceForHomeOrAppSwitcher { return tweakEnabled ? 5.0 : %orig; }
 %end
 
-// Скрываем саму нижнюю полоску (Home Bar), оставляя жесты рабочими
+%hook UIViewController
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
+    return tweakEnabled ? UIRectEdgeNone : %orig;
+}
+%end
+
+// 2. Полное скрытие нижней полоски (Home Bar) везде
 %hook SBFHomeGrabberSettings
 - (BOOL)isEnabled { return tweakEnabled ? NO : %orig; }
 - (void)setEnabled:(BOOL)enabled { %orig(tweakEnabled ? NO : enabled); }
@@ -56,13 +71,34 @@ static void loadPrefs(void) {
 }
 %end
 
-%hook UIViewController
-- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
-    return tweakEnabled ? UIRectEdgeNone : %orig;
+%hook MTLumaDodgePillView
+- (void)didMoveToWindow {
+    %orig;
+    if (tweakEnabled) {
+        self.hidden = YES;
+        self.alpha = 0.0;
+    }
+}
+
+- (void)setAlpha:(CGFloat)alpha {
+    %orig(tweakEnabled ? 0.0 : alpha);
+}
+
+- (void)setHidden:(BOOL)hidden {
+    %orig(tweakEnabled ? YES : hidden);
 }
 %end
 
-// 2. Уведомления на экране блокировки наверху под часами
+%hook MTLumaDodgePillSettings
+- (double)height { return tweakEnabled ? 0.0 : %orig; }
+- (void)setHeight:(double)height { %orig(tweakEnabled ? 0.0 : height); }
+- (double)minWidth { return tweakEnabled ? 0.0 : %orig; }
+- (void)setMinWidth:(double)width { %orig(tweakEnabled ? 0.0 : width); }
+- (double)maxWidth { return tweakEnabled ? 0.0 : %orig; }
+- (void)setMaxWidth:(double)width { %orig(tweakEnabled ? 0.0 : width); }
+%end
+
+// 3. Уведомления на экране блокировки наверху под часами
 %hook CSCombinedListViewController
 - (UIEdgeInsets)_listViewDefaultContentInsets {
     UIEdgeInsets insets = %orig;
@@ -73,14 +109,14 @@ static void loadPrefs(void) {
 }
 %end
 
-// 3. Сообщаем системе, что устройство использует современный тип экрана (для шторки сверху справа)
+// 4. Режим экрана без кнопки Home (переносит шторку в верхний правый угол без Safe Mode)
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return tweakEnabled ? 2 : %orig;
 }
 %end
 
-// 4. Настройка открытия Пункта управления сверху справа и блокировка снизу
+// 5. Блокировка открытия Пункта управления снизу и вызов сверху справа
 %hook SBControlCenterController
 - (BOOL)_shouldShowControlCenterFromBottomEdge {
     return tweakEnabled ? NO : %orig;
@@ -99,7 +135,6 @@ static void loadPrefs(void) {
 }
 %end
 
-// Блокируем нижний жест вызова шторки в менеджере жестов
 %hook SBSystemGestureManager
 - (BOOL)isGestureWithTypeAllowed:(unsigned long long)type {
     if (tweakEnabled && (type >= 14 && type <= 18)) {
@@ -109,14 +144,14 @@ static void loadPrefs(void) {
 }
 %end
 
-// 5. Кнопки Фонарика и Камеры внизу экрана блокировки
+// 6. Кнопки Фонарика и Камеры внизу экрана блокировки
 %hook CSQuickActionsViewController
 + (BOOL)deviceSupportsButtons { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasFlashlight { return tweakEnabled ? YES : %orig; }
 - (BOOL)hasCamera { return tweakEnabled ? YES : %orig; }
 %end
 
-// 6. Скриншот кнопками Питание + Громкость вверх
+// 7. Скриншот кнопками Питание + Громкость вверх
 %hook SBLockHardwareButtonActions
 - (BOOL)disablesHomeButtonForScreenshot { return tweakEnabled ? YES : %orig; }
 %end
