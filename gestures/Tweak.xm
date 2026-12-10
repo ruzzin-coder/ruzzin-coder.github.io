@@ -22,11 +22,13 @@ static BOOL tweakEnabled = YES;
 
 static void loadPrefs(void) {
     NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/jb/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
-    if (!prefs) prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
+    if (!prefs) {
+        prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/mobile/Library/Preferences/com.ruzzincoder.simplegesturesx.plist"];
+    }
     tweakEnabled = (prefs && prefs[@"enabled"] != nil) ? [prefs[@"enabled"] boolValue] : YES;
 }
 
-// 1. Мгновенные жесты iPhone X без задержки
+// 1. Мгновенные жесты iPhone X без задержки (без глобального хука UIViewController)
 %hook SBHomeGestureSettings
 - (BOOL)isHomeGestureEnabled { return tweakEnabled ? YES : %orig; }
 - (void)setHomeGestureEnabled:(BOOL)enabled { %orig(tweakEnabled ? YES : enabled); }
@@ -35,12 +37,6 @@ static void loadPrefs(void) {
 - (BOOL)preventMultipleEdgesAfterAppLaunch { return tweakEnabled ? NO : %orig; }
 - (double)homeGestureSwipeDelay { return tweakEnabled ? 0.0 : %orig; }
 - (double)minimumYDistanceForHomeOrAppSwitcher { return tweakEnabled ? 5.0 : %orig; }
-%end
-
-%hook UIViewController
-- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
-    return tweakEnabled ? UIRectEdgeNone : %orig;
-}
 %end
 
 // 2. Полный запрет создания самой полоски (Home Bar) в памяти
