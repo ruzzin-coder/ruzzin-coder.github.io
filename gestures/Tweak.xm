@@ -15,10 +15,7 @@
 @interface MTLumaDodgePillView : UIView
 @end
 
-@interface MTLumaDodgePillSettings : NSObject
-- (void)setHeight:(double)height;
-- (void)setMinWidth:(double)width;
-- (void)setMaxWidth:(double)width;
+@interface UIHomeAffordanceView : UIView
 @end
 
 @interface CSQuickActionsViewController : UIViewController
@@ -55,47 +52,52 @@ static void loadPrefs(void) {
 }
 %end
 
-// 2. Полное скрытие нижней полоски (Home Bar) везде
+// 2. Жесткое удаление нижней полоски (Home Bar) во всех процессах
 %hook SBFHomeGrabberSettings
 - (BOOL)isEnabled { return tweakEnabled ? NO : %orig; }
 - (void)setEnabled:(BOOL)enabled { %orig(tweakEnabled ? NO : enabled); }
 %end
 
 %hook SBFHomeGrabberView
-- (void)layoutSubviews {
+- (void)didMoveToSuperview {
     %orig;
     if (tweakEnabled) {
+        self.frame = CGRectZero;
         self.hidden = YES;
-        self.alpha = 0.0;
+        [self removeFromSuperview];
     }
+}
+- (void)setFrame:(CGRect)frame {
+    %orig(tweakEnabled ? CGRectZero : frame);
 }
 %end
 
 %hook MTLumaDodgePillView
-- (void)didMoveToWindow {
+- (void)didMoveToSuperview {
     %orig;
     if (tweakEnabled) {
+        self.frame = CGRectZero;
         self.hidden = YES;
-        self.alpha = 0.0;
+        [self removeFromSuperview];
     }
 }
-
-- (void)setAlpha:(CGFloat)alpha {
-    %orig(tweakEnabled ? 0.0 : alpha);
-}
-
-- (void)setHidden:(BOOL)hidden {
-    %orig(tweakEnabled ? YES : hidden);
+- (void)setFrame:(CGRect)frame {
+    %orig(tweakEnabled ? CGRectZero : frame);
 }
 %end
 
-%hook MTLumaDodgePillSettings
-- (double)height { return tweakEnabled ? 0.0 : %orig; }
-- (void)setHeight:(double)height { %orig(tweakEnabled ? 0.0 : height); }
-- (double)minWidth { return tweakEnabled ? 0.0 : %orig; }
-- (void)setMinWidth:(double)width { %orig(tweakEnabled ? 0.0 : width); }
-- (double)maxWidth { return tweakEnabled ? 0.0 : %orig; }
-- (void)setMaxWidth:(double)width { %orig(tweakEnabled ? 0.0 : width); }
+%hook UIHomeAffordanceView
+- (void)didMoveToSuperview {
+    %orig;
+    if (tweakEnabled) {
+        self.frame = CGRectZero;
+        self.hidden = YES;
+        [self removeFromSuperview];
+    }
+}
+- (void)setFrame:(CGRect)frame {
+    %orig(tweakEnabled ? CGRectZero : frame);
+}
 %end
 
 // 3. Уведомления на экране блокировки наверху под часами
@@ -109,7 +111,7 @@ static void loadPrefs(void) {
 }
 %end
 
-// 4. Режим экрана без кнопки Home (переносит шторку в верхний правый угол без Safe Mode)
+// 4. Режим экрана без кнопки Home (переносит шторку в верхний правый угол)
 %hook BSPlatform
 - (NSInteger)homeButtonType {
     return tweakEnabled ? 2 : %orig;
