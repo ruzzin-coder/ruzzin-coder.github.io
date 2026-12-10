@@ -59,17 +59,14 @@ static void loadPrefs(void) {
 }
 %end
 
-// 3. Переключение статус-бара в режим iPhone X (переносит Control Center в правый верхний угол)
-%hook _UIStatusBarVisualProvider_iOS
-+ (Class)class {
-    if (tweakEnabled) {
-        return NSClassFromString(@"_UIStatusBarVisualProvider_Split58");
-    }
-    return %orig;
+// 3. Сообщаем системе, что устройство использует современный тип экрана (без кнопки Home)
+%hook BSPlatform
+- (NSInteger)homeButtonType {
+    return tweakEnabled ? 2 : %orig;
 }
 %end
 
-// 4. Блокировка открытия Пункта управления снизу и разрешение нативного жеста сверху справа
+// 4. Настройка открытия Пункта управления сверху справа и блокировка снизу
 %hook SBControlCenterController
 - (BOOL)_shouldShowControlCenterFromBottomEdge {
     return tweakEnabled ? NO : %orig;
@@ -88,7 +85,7 @@ static void loadPrefs(void) {
 }
 %end
 
-// Блокируем нижний жест вызова шторки в менеджере жестов (актуально для iOS 15-16)
+// Блокируем нижний жест вызова шторки в менеджере жестов
 %hook SBSystemGestureManager
 - (BOOL)isGestureWithTypeAllowed:(unsigned long long)type {
     if (tweakEnabled && (type >= 14 && type <= 18)) {
