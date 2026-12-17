@@ -18,35 +18,41 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install dpkg-dev & bzip2
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev bzip2
+          sudo apt-get install -y dpkg-dev bzip2 curl unzip git xz-utils
 
-      - name: Compile & Sign RuzzinStore via Theos Container
+      - name: Setup Theos Toolchain & iOS SDK
         run: |
-          docker run --rm -v "$PWD":/work -w /work ghcr.io/theos/theos:latest bash -c '
-            mkdir -p build/RuzzinStore.app
-            SDK_PATH=$(ls -d /opt/theos/sdks/*.sdk | head -n 1)
-            CLANG_BIN=$(find /opt/theos/toolchain -name "clang" -type f | head -n 1)
-            LDID_BIN=$(find /opt/theos/toolchain -name "ldid" -type f | head -n 1)
+          mkdir -p ~/theos/toolchain/linux/iphone
+          mkdir -p ~/theos/sdks
+          curl -sL "https://github.com" | tar -xJ -C ~/theos/toolchain/linux/iphone
+          curl -sL "https://github.com" | tar -xz -C /tmp
+          mv /tmp/sdks-master/iPhoneOS16.5.sdk ~/theos/sdks/ 2>/dev/null || mv /tmp/sdks-master/*.sdk ~/theos/sdks/
 
-            "$CLANG_BIN" -target arm64-apple-ios15.0 \
-              -isysroot "$SDK_PATH" \
-              -fobjc-arc \
-              -framework UIKit \
-              -framework Foundation \
-              -framework UniformTypeIdentifiers \
-              ruzzinstore/main.m \
-              -o build/RuzzinStore.app/RuzzinStore
+      - name: Compile & Sign RuzzinStore for iOS (ARM64)
+        run: |
+          mkdir -p build/RuzzinStore.app
+          SDK_PATH=$(ls -d ~/theos/sdks/*.sdk | head -n 1)
+          CLANG_BIN=$(find ~/theos/toolchain -name "clang" -type f | head -n 1)
+          LDID_BIN=$(find ~/theos/toolchain -name "ldid" -type f | head -n 1)
 
-            cp ruzzinstore/Info.plist build/RuzzinStore.app/Info.plist
-            if [ -f "CydiaIcon.png" ]; then
-              cp CydiaIcon.png build/RuzzinStore.app/AppIcon60x60@2x.png
-            fi
+          "$CLANG_BIN" -target arm64-apple-ios15.0 \
+            -isysroot "$SDK_PATH" \
+            -fobjc-arc \
+            -framework UIKit \
+            -framework Foundation \
+            -framework UniformTypeIdentifiers \
+            ruzzinstore/main.m \
+            -o build/RuzzinStore.app/RuzzinStore
 
-            "$LDID_BIN" -Sruzzinstore/entitlements.plist build/RuzzinStore.app/RuzzinStore
-          '
+          cp ruzzinstore/Info.plist build/RuzzinStore.app/Info.plist
+          if [ -f "CydiaIcon.png" ]; then
+            cp CydiaIcon.png build/RuzzinStore.app/AppIcon60x60@2x.png
+          fi
+
+          "$LDID_BIN" -Sruzzinstore/entitlements.plist build/RuzzinStore.app/RuzzinStore
 
       - name: Package DEB & Update Repo Index
         run: |
@@ -54,9 +60,30 @@ jobs:
           mkdir -p pkg/var/jb/Applications
           cp -r build/RuzzinStore.app pkg/var/jb/Applications/
 
-          printf "Package: com.ruzzincoder.ipainstaller\nName: RuzzinStore\nVersion: 1.0.0\nArchitecture: iphoneos-arm64\nDescription: Аналог TrollStore для Sileo: установка IPA без сертификатов.\nMaintainer: ruzzin-coder\nAuthor: ruzzin-coder\nSection: Utilities\nDepends: firmware (>= 15.0), ai.akemi.appsyncunified, ai.akemi.appinst\nIcon: https://github.io: https://github.io: https://github.io" > pkg/DEBIAN/control
+          printf '%s\n' \
+            "Package: com.ruzzincoder.ipainstaller" \
+            "Name: RuzzinStore" \
+            "Version: 1.0.0" \
+            "Architecture: iphoneos-arm64" \
+            "Description: Аналог TrollStore для Sileo: установка IPA без сертификатов." \
+            "Maintainer: ruzzin-coder" \
+            "Author: ruzzin-coder" \
+            "Section: Utilities" \
+            "Depends: firmware (>= 15.0), ai.akemi.appsyncunified, ai.akemi.appinst" \
+            "Icon: https://github.io" \
+            "SileoDepiction: https://github.io" \
+            "Changelog: https://github.io" \
+            > pkg/DEBIAN/control
 
-          printf "#!/bin/bash\nif [ -x /var/jb/usr/bin/uicache ]; then\n  /var/jb/usr/bin/uicache -p /var/jb/Applications/RuzzinStore.app\nelif [ -x /usr/bin/uicache ]; then\n  /usr/bin/uicache -p /Applications/RuzzinStore.app\nfi\nexit 0\n" > pkg/DEBIAN/postinst
+          printf '%s\n' \
+            "#!/bin/bash" \
+            "if [ -x /var/jb/usr/bin/uicache ]; then" \
+            "  /var/jb/usr/bin/uicache -p /var/jb/Applications/RuzzinStore.app" \
+            "elif [ -x /usr/bin/uicache ]; then" \
+            "  /usr/bin/uicache -p /Applications/RuzzinStore.app" \
+            "fi" \
+            "exit 0" \
+            > pkg/DEBIAN/postinst
 
           chmod 0755 pkg/DEBIAN/postinst
           mkdir -p debs
