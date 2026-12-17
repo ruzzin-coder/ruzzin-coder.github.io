@@ -1,0 +1,35 @@
+{
+  "name": "ruzzin-coder Repo",
+  "identifier": "io.github.ruzzin-coder.repo",
+  "subtitle": "Официальный репозиторий приложений ruzzin-coder",
+  "description": "Установка IPA через SideStore и AltStore",
+  "iconURL": "https://github.io",
+  "website": "https://github.io",
+  "tintColor": "#007AFF",
+  "apps": [
+    {
+      "name": "Название приложения",
+      "bundleIdentifier": "com.ruzzin.appname",
+      "developerName": "ruzzin-coder",
+      "subtitle": "Краткое описание",
+      "localizedDescription": "Подробное описание вашего приложения для витрины.",
+      "iconURL": "https://github.io",
+      "tintColor": "#007AFF",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-17",
+          "size": 15728640,
+          "downloadURL": "https://github.io",
+          "localizedDescription": "Первый релиз",
+          "minOSVersion": "14.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ]
+}
