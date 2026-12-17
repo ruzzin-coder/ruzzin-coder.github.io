@@ -1,4 +1,4 @@
-name: Build RuzzinStore DEB
+name: Build RuzzinStore DEB (Ubuntu)
 
 on:
   push:
@@ -13,21 +13,34 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install ldid and dpkg
-        run: brew install ldid dpkg
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm dpkg-dev bzip2 curl unzip git
 
-      - name: Compile RuzzinStore for iOS
+      - name: Setup Theos Toolchain & iOS SDK
+        run: |
+          git clone --depth=1 https://github.com ~/theos
+          mkdir -p ~/theos/toolchain/linux/iphone
+          curl -sL https://github.com | tar -xJ -C ~/theos/toolchain/linux/iphone
+          mkdir -p ~/theos/sdks
+          curl -sL https://github.com | tar -xz -C /tmp
+          mv /tmp/sdks-master/iPhoneOS16.5.sdk ~/theos/sdks/ 2>/dev/null || mv /tmp/sdks-master/*.sdk ~/theos/sdks/
+
+      - name: Compile RuzzinStore for iOS (ARM64)
         run: |
           mkdir -p build/RuzzinStore.app
-          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
-          clang -arch arm64 \
+          SDK_PATH=$(ls -d ~/theos/sdks/*.sdk | head -n 1)
+          CLANG_BIN=$(find ~/theos/toolchain -name "clang" -type f | head -n 1)
+          LDID_BIN=$(find ~/theos/toolchain -name "ldid" -type f | head -n 1)
+
+          "$CLANG_BIN" -target arm64-apple-ios15.0 \
             -isysroot "$SDK_PATH" \
-            -miphoneos-version-min=15.0 \
             -fobjc-arc \
             -framework UIKit \
             -framework Foundation \
@@ -35,54 +48,27 @@ jobs:
             ruzzinstore/main.m \
             -o build/RuzzinStore.app/RuzzinStore
 
-      - name: Copy Info.plist and Icon
-        run: |
           cp ruzzinstore/Info.plist build/RuzzinStore.app/Info.plist
           if [ -f "CydiaIcon.png" ]; then
             cp CydiaIcon.png build/RuzzinStore.app/AppIcon60x60@2x.png
           fi
 
-      - name: Sign binary with entitlements
-        run: |
-          ldid -Sruzzinstore/entitlements.plist build/RuzzinStore.app/RuzzinStore
+          "$LDID_BIN" -Sruzzinstore/entitlements.plist build/RuzzinStore.app/RuzzinStore
 
-      - name: Package DEB (Rootless + Rootful compatible)
+      - name: Package DEB & Update Repo Index
         run: |
           mkdir -p pkg/DEBIAN
           mkdir -p pkg/var/jb/Applications
           cp -r build/RuzzinStore.app pkg/var/jb/Applications/
 
-          cat << 'EOF' > pkg/DEBIAN/control
-          Package: com.ruzzincoder.ipainstaller
-          Name: RuzzinStore
-          Version: 1.0.0
-          Architecture: iphoneos-arm64
-          Description: Аналог TrollStore для Sileo: установка IPA без сертификатов через AppSync и appinst.
-          Maintainer: ruzzin-coder
-          Author: ruzzin-coder
-          Section: Utilities
-          Depends: firmware (>= 15.0), ai.akemi.appsyncunified, ai.akemi.appinst
-          Icon: https://github.io
-          SileoDepiction: https://github.io
-          Changelog: https://github.io
-          EOF
+          printf "Package: com.ruzzincoder.ipainstaller\nName: RuzzinStore\nVersion: 1.0.0\nArchitecture: iphoneos-arm64\nDescription: Аналог TrollStore для Sileo: установка IPA без сертификатов.\nMaintainer: ruzzin-coder\nAuthor: ruzzin-coder\nSection: Utilities\nDepends: firmware (>= 15.0), ai.akemi.appsyncunified, ai.akemi.appinst\nIcon: https://github.io: https://github.io: https://github.io" > pkg/DEBIAN/control
 
-          cat << 'EOF' > pkg/DEBIAN/postinst
-          #!/bin/bash
-          if [ -x /var/jb/usr/bin/uicache ]; then
-            /var/jb/usr/bin/uicache -p /var/jb/Applications/RuzzinStore.app
-          elif [ -x /usr/bin/uicache ]; then
-            /usr/bin/uicache -p /Applications/RuzzinStore.app
-          fi
-          exit 0
-          EOF
+          printf "#!/bin/bash\nif [ -x /var/jb/usr/bin/uicache ]; then\n  /var/jb/usr/bin/uicache -p /var/jb/Applications/RuzzinStore.app\nelif [ -x /usr/bin/uicache ]; then\n  /usr/bin/uicache -p /Applications/RuzzinStore.app\nfi\nexit 0\n" > pkg/DEBIAN/postinst
 
           chmod 0755 pkg/DEBIAN/postinst
           mkdir -p debs
           dpkg-deb -Zgzip -b pkg debs/com.ruzzincoder.ipainstaller_1.0.0_iphoneos-arm64.deb
 
-      - name: Update Repo Index (Packages & Packages.bz2)
-        run: |
           dpkg-scanpackages -m ./debs /dev/null > Packages
           bzip2 -fks Packages
 
