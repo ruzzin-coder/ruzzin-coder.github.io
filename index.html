@@ -9,6 +9,7 @@
         :root {
             --bg: #0f0f11;
             --card: #1c1c1e;
+            --item-bg: #252528;
             --text: #ffffff;
             --subtext: #8e8e93;
             --accent: #2cb1bc;
@@ -19,41 +20,44 @@
             background-color: var(--bg);
             color: var(--text);
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
             min-height: 100vh;
             margin: 0;
-            padding: 20px;
+            padding: 24px 16px;
             box-sizing: border-box;
+        }
+        .container {
+            max-width: 460px;
+            width: 100%;
         }
         .card {
             background: var(--card);
             border-radius: 24px;
-            padding: 36px 24px;
-            max-width: 400px;
-            width: 100%;
+            padding: 32px 24px;
             text-align: center;
             box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
             border: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 24px;
         }
         .repo-icon {
-            width: 84px;
-            height: 84px;
+            width: 80px;
+            height: 80px;
             border-radius: 20px;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             object-fit: cover;
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
         }
         h1 {
-            margin: 0 0 8px 0;
+            margin: 0 0 6px 0;
             font-size: 24px;
             font-weight: 700;
         }
-        p {
+        .subtitle {
             color: var(--subtext);
             font-size: 15px;
             line-height: 1.4;
-            margin: 0 0 28px 0;
+            margin: 0 0 24px 0;
         }
         .btn {
             display: block;
@@ -64,7 +68,7 @@
             font-size: 16px;
             padding: 14px 20px;
             border-radius: 14px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             transition: transform 0.15s, opacity 0.15s;
         }
         .btn:active {
@@ -74,33 +78,151 @@
         .btn-secondary {
             background: var(--secondary-btn);
             color: var(--text);
+            margin-bottom: 0;
         }
-        .url-box {
-            margin-top: 20px;
-            padding-top: 16px;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0 0 12px 6px;
+            color: var(--text);
+        }
+        .packages-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .pkg-card {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .pkg-info {
+            text-align: left;
+            overflow: hidden;
+        }
+        .pkg-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 4px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pkg-desc {
             font-size: 13px;
             color: var(--subtext);
-            word-break: break-all;
+            margin: 0 0 6px 0;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .pkg-meta {
+            font-size: 12px;
+            color: var(--accent);
+            font-weight: 500;
+        }
+        .pkg-btn {
+            background: var(--item-bg);
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 12px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .status-text {
+            text-align: center;
+            color: var(--subtext);
+            font-size: 14px;
+            padding: 20px;
         }
     </style>
 </head>
 <body>
-    <div class="card">
-        <img src="CydiaIcon.png" alt="Repo Icon" class="repo-icon" onerror="this.style.display='none'">
-        <h1>ruzzin-coder Repo</h1>
-        <p>Официальный репозиторий твиков и пакетов для Sileo</p>
-        
-        <a href="sileo://source/https://github.io" class="btn">
-            Добавить в Sileo
-        </a>
-        <a href="zbra://sources/add/https://github.io" class="btn btn-secondary">
-            Добавить в Zebra
-        </a>
+    <div class="container">
+        <div class="card">
+            <img src="CydiaIcon.png" alt="Repo Icon" class="repo-icon" onerror="this.style.display='none'">
+            <h1>ruzzin-coder Repo</h1>
+            <p class="subtitle">Официальный репозиторий твиков и пакетов для Sileo</p>
+            
+            <a href="sileo://source/https://github.io" class="btn">
+                Добавить в Sileo
+            </a>
+            <a href="zbra://sources/add/https://github.io" class="btn btn-secondary">
+                Добавить в Zebra
+            </a>
+        </div>
 
-        <div class="url-box">
-            https://github.io
+        <h2 class="section-title">Доступные пакеты</h2>
+        <div id="packages-container" class="packages-list">
+            <div class="status-text">Загрузка списка пакетов...</div>
         </div>
     </div>
+
+    <script>
+        async function loadPackages() {
+            const container = document.getElementById('packages-container');
+            try {
+                const response = await fetch('Packages?t=' + Date.now());
+                if (!response.ok) throw new Error('Файл Packages не найден');
+                const text = await response.text();
+                
+                const blocks = text.trim().split(/\n\s*\n/);
+                const packages = [];
+
+                for (const block of blocks) {
+                    if (!block.trim()) continue;
+                    const pkg = {};
+                    const lines = block.split('\n');
+                    for (const line of lines) {
+                        const match = line.match(/^([A-Za-z0-9-]+):\s*(.+)$/);
+                        if (match) {
+                            pkg[match[1]] = match[2].trim();
+                        }
+                    }
+                    if (pkg.Package) {
+                        packages.push(pkg);
+                    }
+                }
+
+                if (packages.length === 0) {
+                    container.innerHTML = '<div class="status-text">В репозитории пока нет пакетов</div>';
+                    return;
+                }
+
+                container.innerHTML = packages.map(pkg => {
+                    const title = pkg.Name || pkg.Package;
+                    const version = pkg.Version ? `v${pkg.Version}` : '';
+                    const section = pkg.Section ? ` • ${pkg.Section}` : '';
+                    const desc = pkg.Description || 'Описание отсутствует';
+                    const sileoUrl = `sileo://package/${pkg.Package}`;
+                    
+                    return `
+                        <div class="pkg-card">
+                            <div class="pkg-info">
+                                <div class="pkg-name">${title}</div>
+                                <div class="pkg-desc">${desc}</div>
+                                <div class="pkg-meta">${version}${section}</div>
+                            </div>
+                            <a href="${sileoUrl}" class="pkg-btn">Открыть</a>
+                        </div>
+                    `;
+                }).join('');
+
+            } catch (err) {
+                container.innerHTML = '<div class="status-text">Не удалось загрузить список пакетов</div>';
+            }
+        }
+
+        loadPackages();
+    </script>
 </body>
 </html>
