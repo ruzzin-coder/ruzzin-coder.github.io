@@ -18,8 +18,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Theos & iOS SDK
-        uses: theos/setup-theos@v1
+      - name: Install Theos
+        uses: theos/theos-action@master
 
       - name: Install dpkg-dev & bzip2
         run: |
