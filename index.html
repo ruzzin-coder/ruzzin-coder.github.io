@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ruzzin-coder — Sileo Repo</title>
+    <link rel="icon" type="image/png" href="CydiaIcon.png">
+    <style>
+        :root {
+            --bg: #0f0f11;
+            --card: #1c1c1e;
+            --text: #ffffff;
+            --subtext: #8e8e93;
+            --accent: #2cb1bc;
+            --secondary-btn: #2c2c2e;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 24px;
+            padding: 36px 24px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .repo-icon {
+            width: 84px;
+            height: 84px;
+            border-radius: 20px;
+            margin-bottom: 16px;
+            object-fit: cover;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            margin: 0 0 8px 0;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        p {
+            color: var(--subtext);
+            font-size: 15px;
+            line-height: 1.4;
+            margin: 0 0 28px 0;
+        }
+        .btn {
+            display: block;
+            background: var(--accent);
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 16px;
+            padding: 14px 20px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        .btn:active {
+            transform: scale(0.98);
+            opacity: 0.85;
+        }
+        .btn-secondary {
+            background: var(--secondary-btn);
+            color: var(--text);
+        }
+        .url-box {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 13px;
+            color: var(--subtext);
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <img src="CydiaIcon.png" alt="Repo Icon" class="repo-icon" onerror="this.style.display='none'">
+        <h1>ruzzin-coder Repo</h1>
+        <p>Официальный репозиторий твиков и пакетов для Sileo</p>
+        
+        <a href="sileo://source/https://github.io" class="btn">
+            Добавить в Sileo
+        </a>
+        <a href="zbra://sources/add/https://github.io" class="btn btn-secondary">
+            Добавить в Zebra
+        </a>
+
+        <div class="url-box">
+            https://github.io
+        </div>
+    </div>
+</body>
+</html>
