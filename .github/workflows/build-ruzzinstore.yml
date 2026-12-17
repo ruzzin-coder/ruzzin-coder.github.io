@@ -18,42 +18,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install dpkg-dev & bzip2
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm dpkg-dev bzip2 curl unzip git
+          sudo apt-get install -y dpkg-dev bzip2
 
-      - name: Setup Theos Toolchain & iOS SDK
+      - name: Compile & Sign RuzzinStore via Theos Container
         run: |
-          git clone --depth=1 https://github.com ~/theos
-          mkdir -p ~/theos/toolchain/linux/iphone
-          curl -sL https://github.com | tar -xJ -C ~/theos/toolchain/linux/iphone
-          mkdir -p ~/theos/sdks
-          curl -sL https://github.com | tar -xz -C /tmp
-          mv /tmp/sdks-master/iPhoneOS16.5.sdk ~/theos/sdks/ 2>/dev/null || mv /tmp/sdks-master/*.sdk ~/theos/sdks/
+          docker run --rm -v "$PWD":/work -w /work ghcr.io/theos/theos:latest bash -c '
+            mkdir -p build/RuzzinStore.app
+            SDK_PATH=$(ls -d /opt/theos/sdks/*.sdk | head -n 1)
+            CLANG_BIN=$(find /opt/theos/toolchain -name "clang" -type f | head -n 1)
+            LDID_BIN=$(find /opt/theos/toolchain -name "ldid" -type f | head -n 1)
 
-      - name: Compile RuzzinStore for iOS (ARM64)
-        run: |
-          mkdir -p build/RuzzinStore.app
-          SDK_PATH=$(ls -d ~/theos/sdks/*.sdk | head -n 1)
-          CLANG_BIN=$(find ~/theos/toolchain -name "clang" -type f | head -n 1)
-          LDID_BIN=$(find ~/theos/toolchain -name "ldid" -type f | head -n 1)
+            "$CLANG_BIN" -target arm64-apple-ios15.0 \
+              -isysroot "$SDK_PATH" \
+              -fobjc-arc \
+              -framework UIKit \
+              -framework Foundation \
+              -framework UniformTypeIdentifiers \
+              ruzzinstore/main.m \
+              -o build/RuzzinStore.app/RuzzinStore
 
-          "$CLANG_BIN" -target arm64-apple-ios15.0 \
-            -isysroot "$SDK_PATH" \
-            -fobjc-arc \
-            -framework UIKit \
-            -framework Foundation \
-            -framework UniformTypeIdentifiers \
-            ruzzinstore/main.m \
-            -o build/RuzzinStore.app/RuzzinStore
+            cp ruzzinstore/Info.plist build/RuzzinStore.app/Info.plist
+            if [ -f "CydiaIcon.png" ]; then
+              cp CydiaIcon.png build/RuzzinStore.app/AppIcon60x60@2x.png
+            fi
 
-          cp ruzzinstore/Info.plist build/RuzzinStore.app/Info.plist
-          if [ -f "CydiaIcon.png" ]; then
-            cp CydiaIcon.png build/RuzzinStore.app/AppIcon60x60@2x.png
-          fi
-
-          "$LDID_BIN" -Sruzzinstore/entitlements.plist build/RuzzinStore.app/RuzzinStore
+            "$LDID_BIN" -Sruzzinstore/entitlements.plist build/RuzzinStore.app/RuzzinStore
+          '
 
       - name: Package DEB & Update Repo Index
         run: |
