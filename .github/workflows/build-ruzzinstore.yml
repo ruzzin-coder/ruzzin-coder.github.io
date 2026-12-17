@@ -18,20 +18,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Theos
-        uses: theos/theos-action@master
-
-      - name: Install dpkg-dev & bzip2
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y dpkg-dev bzip2
+          sudo apt-get install -y dpkg-dev bzip2 curl unzip git xz-utils
+
+      - name: Setup Theos Toolchain & iOS SDK
+        run: |
+          git clone --depth=1 https://github.com ~/theos
+          mkdir -p ~/theos/toolchain/linux/iphone
+          curl -sL "https://github.com" | tar -xJ -C ~/theos/toolchain/linux/iphone
+          git clone --depth=1 https://github.com ~/theos/sdks
 
       - name: Compile & Sign RuzzinStore for iOS (ARM64)
         run: |
           mkdir -p build/RuzzinStore.app
-          SDK_PATH=$(ls -d "$THEOS"/sdks/*.sdk | head -n 1)
-          CLANG_BIN=$(find "$THEOS"/toolchain -name "clang" -type f | head -n 1)
-          LDID_BIN=$(find "$THEOS"/toolchain -name "ldid" -type f | head -n 1)
+          SDK_PATH=$(ls -d ~/theos/sdks/*.sdk | head -n 1)
+          CLANG_BIN=$(find ~/theos/toolchain -name "clang" -type f | head -n 1)
+          LDID_BIN=$(find ~/theos/toolchain -name "ldid" -type f | head -n 1)
 
           "$CLANG_BIN" -target arm64-apple-ios15.0 \
             -isysroot "$SDK_PATH" \
